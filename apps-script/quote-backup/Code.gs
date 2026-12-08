@@ -23,7 +23,9 @@ var SUBJECT_PREFIX  = '[backup] ';
 var DEFAULT_SUBJECT = 'New Design Quote Request - HillSpring Crafts';
 var MAX_PER_HOUR    = 20;                 // whole-endpoint cap (Gmail allows ~100 script e-mails/day)
 var MAX_FILES       = 3;                  // attachments per request (the tools send 1 or 2)
-var MAX_FILE_BYTES  = 5 * 1024 * 1024;    // per attachment
+var MAX_FILE_BYTES  = 15 * 1024 * 1024;   // per attachment (a project file with a photo reached 7.5 MB)
+var MAX_TOTAL_BYTES = 17 * 1024 * 1024;   // all attachments of one e-mail: Gmail stops at 25 MB after
+                                          // encoding, which adds about a third to the file sizes
 var ALLOWED_TYPES   = ['image/svg+xml', 'application/json', 'text/plain', 'image/png', 'image/jpeg'];
 var EXT_TYPES       = { svg: 'image/svg+xml', json: 'application/json', txt: 'text/plain', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
 var REQUIRED_FIELDS = ['first_name', 'email'];
@@ -57,8 +59,9 @@ function doPost(e) {
 
     var skipped = [];
     var attachments = [];
+    var used = { bytes: 0 };              // running total, checked against MAX_TOTAL_BYTES
     (Array.isArray(data.files) ? data.files : []).slice(0, MAX_FILES).forEach(function (f) {
-      var blob = fileToBlob_(f, skipped);
+      var blob = fileToBlob_(f, skipped, used);
       if (blob) attachments.push(blob);
     });
 
@@ -115,7 +118,7 @@ function rateLimitOk_() {
   return count <= MAX_PER_HOUR;
 }
 
-function fileToBlob_(f, skipped) {
+function fileToBlob_(f, skipped, used) {
   var name = sanitizeName_(f && f.name);
   var type = String((f && f.type) || '').toLowerCase();
   if (!f || typeof f.content !== 'string') { skipped.push(name + ' (no content)'); return null; }
@@ -133,6 +136,11 @@ function fileToBlob_(f, skipped) {
     skipped.push(name + ' (larger than ' + Math.round(MAX_FILE_BYTES / 1048576) + ' MB)');
     return null;
   }
+  if (used.bytes + bytes.length > MAX_TOTAL_BYTES) {
+    skipped.push(name + ' (the attachments together would pass ' + Math.round(MAX_TOTAL_BYTES / 1048576) + ' MB)');
+    return null;
+  }
+  used.bytes += bytes.length;
   return Utilities.newBlob(bytes, type, name);
 }
 

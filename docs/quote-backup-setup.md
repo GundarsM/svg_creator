@@ -82,6 +82,7 @@ Expected reply: `{"ok":true,"attachments":0,"skipped":0}` and an e-mail in the i
 
 - **A "[backup]" e-mail means FormSubmit failed for that customer.** One now and then is normal. Several in a row means FormSubmit is having an outage. Nothing to do, the backup has it covered.
 - **Limits.** Gmail allows about 100 script-sent e-mails per day, and the script refuses more than 20 requests per hour so a bot cannot burn the daily quota. The health URL (step 4) shows how many e-mails are left today.
+- **Large designs.** A design with a photo can carry 5 to 10 MB of files. The tools give such a request more time (up to 1 minute for FormSubmit and 3 minutes for the backup) and show the customer a note to keep the page open. Designs over 10 MB skip FormSubmit and always arrive as a "[backup]" e-mail. The script takes up to 15 MB per file and 17 MB per e-mail.
 - **Changing the script.** After editing `Code.gs` in the Apps Script editor: **Deploy → Manage deployments → pencil icon → Version: New version → Deploy**. The URL stays the same. Saving the file alone does not update the live deployment.
 - **Changing the settings** (recipient, limits, allowed file types) is done at the top of `Code.gs`. Keep the copy in this repository in sync with what is deployed.
 
@@ -93,5 +94,6 @@ Expected reply: `{"ok":true,"attachments":0,"skipped":0}` and an e-mail in the i
 | `Backup rejected the request: Too many requests this hour` | Rate limit hit | Wait an hour, or raise `MAX_PER_HOUR` in `Code.gs` and redeploy |
 | `Backup rejected the request: Missing required field(s)` | First name or e-mail empty | Only possible if form validation was bypassed; safe to ignore |
 | `Script function not found: doPost` | Old deployment version is live | Deploy a new version (see above) |
-| E-mail arrives but an attachment is missing | File type not in the allowed list, or over 5 MB | The e-mail lists skipped files and why; adjust `ALLOWED_TYPES` or `MAX_FILE_BYTES` if needed |
+| E-mail arrives but an attachment is missing | File type not in the allowed list, a file over 15 MB, or all files together over 17 MB | The e-mail lists skipped files and why; adjust `ALLOWED_TYPES`, `MAX_FILE_BYTES` or `MAX_TOTAL_BYTES` if needed. Gmail itself stops at 25 MB per e-mail after encoding, which is about 18 MB of files |
+| `AbortError: signal is aborted without reason` twice in a row | Both channels ran out of time, usually a very large design on a slow connection | The limits are in the `QUOTE_DELIVERY` block of both tools and grow with the attachment size, up to 60 s for FormSubmit and 180 s for the backup |
 | FormSubmit fails but the backup is never tried | `backupUrl` still has the placeholder or does not start with `https://script.google.com/` | Check step 5 in both files |

@@ -20,7 +20,7 @@
         <!-- Google Fonts replacement for system fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@400;700&family=EB+Garamond:wght@400;700&family=Inconsolata:wght@400;700&family=Josefin+Sans:wght@400;700&family=Lora:wght@400;700&family=Nunito:wght@400;700&family=Open+Sans:wght@400;700&family=Patrick+Hand&family=PT+Sans:wght@400;700&family=Roboto:wght@400;700;900&family=Varela+Round&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Allura&family=Anton&family=Bebas+Neue&family=Cinzel&family=Cormorant+Garamond:wght@400;700&family=Courgette&family=EB+Garamond:wght@400;700&family=Euphoria+Script&family=Inconsolata:wght@400;700&family=Josefin+Sans:wght@400;700&family=Lora:wght@400;700&family=Marcellus&family=Niconne&family=Nunito:wght@400;700&family=Open+Sans:wght@400;700&family=Parisienne&family=Patrick+Hand&family=Poiret+One&family=Poppins&family=Prata&family=PT+Sans:wght@400;700&family=Roboto:wght@400;700;900&family=Sacramento&family=Satisfy&family=Varela+Round&family=Yellowtail&family=Yeseva+One&display=swap" rel="stylesheet">
 
         <style>
             /* Prevent Bootstrap from affecting Squarespace sections */
@@ -201,13 +201,142 @@
                 color: #333;
             }
 
+            /* ── Selected item panel ────────────────────────────────────────
+               A Tools block that always holds every tool, then fixed value
+               blocks (Size and position, Look, Text). Nothing is hidden: a
+               tool or block that does not apply to the selection is greyed
+               (is-off). See updateSelectionTools(). */
+            #design-tool-wrapper .sel-chip {
+                display: inline-block;
+                vertical-align: middle;
+                margin-left: 6px;
+                padding: 4px 9px;
+                border-radius: 999px;
+                background: var(--lunar-green, #344734);
+                color: #fff;
+                font: 600 11px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                letter-spacing: 0;
+                text-transform: none;
+                white-space: nowrap;
+            }
+            #design-tool-wrapper .prop-block { padding: 10px; }
+            #design-tool-wrapper .prop-block .control-group { background: #f4f4f1; }
+            #design-tool-wrapper .prop-block .block-body > :last-child { margin-bottom: 0; }
+            #design-tool-wrapper .block-title {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                width: 100%;
+                margin: 0 0 6px;
+                padding: 0;
+                border: 0;
+                background: none;
+                box-shadow: none;
+                min-height: 0;
+                color: #4b5a45;
+                font: 700 11px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                letter-spacing: 0.07em;
+                text-transform: uppercase;
+                text-align: left;
+            }
+            #design-tool-wrapper button.block-title { cursor: pointer; }
+            #design-tool-wrapper .block-title i { font-size: 10px; transition: transform 0.15s; }
+            #design-tool-wrapper .prop-block.is-folded .block-title,
+            #design-tool-wrapper .prop-block.is-off .block-title { margin-bottom: 0; }
+            #design-tool-wrapper .prop-block.is-folded .block-title i { transform: rotate(-90deg); }
+            #design-tool-wrapper .prop-block.is-off .block-title { color: #a5a5a5; cursor: default; }
+            #design-tool-wrapper .prop-block.is-off .block-title i { display: none; }
+            #design-tool-wrapper .prop-block.is-folded .block-body,
+            #design-tool-wrapper .prop-block.is-off .block-body { display: none; }
+
+            /* As many tiles in a row as fit, at most --cols, none narrower than --tile.
+               Wide rows keep the panel short: the sidebars have no scroll box, so the
+               panel has to stay about as tall as the canvas. */
+            #design-tool-wrapper .tool-grid {
+                --cols: 5;
+                --tile: 52px;
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(max(var(--tile), calc((100% - (var(--cols) - 1) * 5px) / var(--cols) - 1px)), 1fr));
+                gap: 5px;
+            }
+            #design-tool-wrapper .tool-grid.cols-2 { --cols: 2; --tile: 46px; }
+            #design-tool-wrapper .tool-grid.cols-3 { --cols: 3; --tile: 44px; }
+            #design-tool-wrapper .tool-grid.cols-4 { --cols: 4; --tile: 46px; }
+            /* Two tool groups side by side; the second drops below when the panel is narrow */
+            #design-tool-wrapper .tool-pair { display: flex; flex-wrap: wrap; gap: 0 12px; }
+            #design-tool-wrapper .tool-pair > div { flex: 2 1 97px; min-width: 0; }
+            #design-tool-wrapper .tool-pair > div + div { flex: 4 1 199px; }
+            #design-tool-wrapper .tool-pair.halves { gap: 5px; }
+            #design-tool-wrapper .tool-pair.halves > div { flex: 1 1 142px; }
+            #design-tool-wrapper .tool-tile {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                width: 100%;
+                min-width: 0;
+                min-height: 0;
+                margin: 0;
+                padding: 4px 2px;
+                border: 1px solid #6c757d;
+                border-radius: 4px;
+                background: #fff;
+                box-shadow: none;
+                color: #333;
+                font-family: inherit;
+                font-size: 11px;
+                font-weight: normal;
+                line-height: 1.15;
+                letter-spacing: 0;
+                text-transform: none;
+                text-align: center;
+                cursor: pointer;
+            }
+            #design-tool-wrapper .tool-tile i { font-size: 14px; line-height: 1; color: var(--lunar-green, #344734); }
+            #design-tool-wrapper .tool-tile svg { display: block; color: var(--lunar-green, #344734); }
+            #design-tool-wrapper .tool-tile.danger i { color: #c0392b; }
+            #design-tool-wrapper .tool-tile:hover { background: #f0f0f0; }
+            #design-tool-wrapper .tool-tile.is-on {
+                background: var(--lunar-green, #344734);
+                border-color: var(--lunar-green, #344734);
+                color: #fff;
+            }
+            #design-tool-wrapper .tool-tile.is-on i { color: #fff; }
+            #design-tool-wrapper .tool-tile.is-off,
+            #design-tool-wrapper .tool-tile:disabled {
+                opacity: 0.5;
+                border-style: dashed;
+                background: #fff;
+                cursor: help;
+            }
+            #design-tool-wrapper .tool-sub { margin-top: 6px; border-top: 1px solid #e3e3e3; }
+            #design-tool-wrapper .mini-title {
+                margin: 5px 0 3px;
+                color: #777;
+                font: 600 10px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+            }
+            /* Tools title, then the hint (or the reason a greyed tool gave) on the same line */
+            #design-tool-wrapper .tools-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-bottom: 6px; }
+            #design-tool-wrapper .tools-head .block-title { width: auto; margin: 0; }
+            #design-tool-wrapper .tools-hint { margin: 0; font-size: 12px; line-height: 1.3; color: #6c757d; }
+            #design-tool-wrapper .tools-hint.is-reason { color: #8a4b00; font-weight: bold; }
+            /* Fields side by side; a pair drops onto its own line when the panel is narrow */
+            #design-tool-wrapper .field-row { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+            #design-tool-wrapper .field-row > div { flex: 1 1 80px; min-width: 0; }
+            #design-tool-wrapper .field-row > .field-wide { flex: 2 1 150px; }
+            #design-tool-wrapper .field-row > .field-pair { display: flex; gap: 8px; flex: 1 1 176px; }
+            #design-tool-wrapper .field-pair > div { flex: 1 1 0; min-width: 0; }
+            #design-tool-wrapper #textCaseGroup .btn { min-width: 0; padding-left: 2px !important; padding-right: 2px !important; white-space: nowrap; }
+
             /* ── Compact the right Properties sidebar to match the left Coach
-                 panel's density so it fits the viewport height (still scrolls as
-                 a fallback). Overrides Bootstrap's input/select/button sizing. ── */
+                 panel's density so it fits the viewport height (the sidebars have no
+                 scroll box). Overrides Bootstrap's input/select/button sizing. ── */
             #design-tool-wrapper .sidebar-right .tool-panel { padding: 10px 12px; margin-bottom: 10px; }
             #design-tool-wrapper .sidebar-right h3 { font-size: 0.95em; margin: 6px 0 4px; }
             #design-tool-wrapper .sidebar-right h3.mt-4 { margin-top: 6px !important; }
-            #design-tool-wrapper .sidebar-right #propertiesPanel p { margin: 0; font-size: 0.8em; }
             #design-tool-wrapper .sidebar-right .property-panel { padding: 6px; margin-top: 6px; }
             #design-tool-wrapper .sidebar-right .control-group { margin-bottom: 3px; padding: 3px 5px; }
             #design-tool-wrapper .sidebar-right .control-group label,
@@ -236,6 +365,9 @@
                 padding: 1px !important;
             }
             #design-tool-wrapper .sidebar-right .color-picker-group { gap: 6px; }
+            #design-tool-wrapper .sidebar-right .field-row > div { flex-basis: 62px; }
+            #design-tool-wrapper .sidebar-right .field-row > .field-wide { flex-basis: 140px; }
+            #design-tool-wrapper .sidebar-right .field-row > .field-pair { flex-basis: 152px; }
             #design-tool-wrapper .sidebar-right .btn {
                 font-size: 12px !important;
                 padding: 3px 8px !important;
@@ -305,9 +437,8 @@
                 flex: 0 0 25%;
                 max-width: 25%;
                 overflow-x: hidden;
-                /* FIX J: scroll internally so sidebars don't push the page taller than the viewport */
-                max-height: calc(100vh - 80px);
-                overflow-y: auto;
+                /* No max-height and no overflow-y here: a sidebar never scrolls inside itself,
+                   everything in it is always on the page at full height. */
             }
 
             #design-tool-wrapper .canvas-column {
@@ -912,184 +1043,224 @@
                 <!-- Right Sidebar - Properties -->
                 <div class="sidebar-right">
                     <div class="tool-panel">
-                        <h3>Selected item</h3>
-                        <div id="propertiesPanel">
-                            <p class="text-muted">Click an item on the canvas to edit it</p>
-                        </div>
+                        <h3>Selected item <span class="sel-chip" id="selectionChip">nothing</span></h3>
 
-                        <div class="property-panel" id="alignSection" style="display:none;">
-                            <!-- Same structure as the X/Y rows: a white control-group card
-                                 with a bold label and the button rows as its content. -->
-                            <div class="control-group">
-                                <label style="white-space: nowrap;">Alignment:</label>
-                                <div style="display: flex; gap: 6px; margin-bottom: 4px;">
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="alignSelected('left')" title="Align left edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="0.5" width="2" height="15"/><rect x="3" y="2.5" width="9" height="4"/><rect x="3" y="9.5" width="6" height="4"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="alignSelected('centerh')" title="Align horizontal centres"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="7" y="0.5" width="2" height="15"/><rect x="3" y="2.5" width="10" height="4"/><rect x="5" y="9.5" width="6" height="4"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="alignSelected('right')" title="Align right edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="13" y="0.5" width="2" height="15"/><rect x="4" y="2.5" width="9" height="4"/><rect x="7" y="9.5" width="6" height="4"/></svg></button>
-                                </div>
-                                <div style="display: flex; gap: 6px; margin-bottom: 4px;">
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="alignSelected('top')" title="Align top edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="1" width="15" height="2"/><rect x="2.5" y="3" width="4" height="9"/><rect x="9.5" y="3" width="4" height="6"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="alignSelected('middle')" title="Align vertical centres"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="7" width="15" height="2"/><rect x="2.5" y="3" width="4" height="10"/><rect x="9.5" y="5" width="4" height="6"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="alignSelected('bottom')" title="Align bottom edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="13" width="15" height="2"/><rect x="2.5" y="4" width="4" height="9"/><rect x="9.5" y="7" width="4" height="6"/></svg></button>
-                                </div>
-                                <div style="display: flex; gap: 6px; margin-bottom: 4px;">
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" id="distributeHBtn" onclick="distributeSelected('h')" title="Distribute horizontally — equal centre spacing between first and last"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="0.5" width="2" height="15"/><rect x="13" y="0.5" width="2" height="15"/><rect x="6" y="3" width="4" height="10"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" id="distributeVBtn" onclick="distributeSelected('v')" title="Distribute vertically — equal centre spacing between first and last"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="1" width="15" height="2"/><rect x="0.5" y="13" width="15" height="2"/><rect x="3" y="6" width="10" height="4"/></svg></button>
-                                </div>
-                                <div style="display: flex; gap: 6px; margin-bottom: 4px;">
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="alignToCircle()" title="Align to outer circle — snap each outer edge onto the common circle, keeping angles"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="2.5" r="2"/><circle cx="12.8" cy="5.3" r="2"/><circle cx="12.8" cy="10.8" r="2"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="distributeOnCircle()" title="Space evenly on outer circle — equal angles, outer edges on the circle"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="2.5" r="2"/><circle cx="12.8" cy="10.8" r="2"/><circle cx="3.2" cy="10.8" r="2"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="distributeOnCircleGaps()" title="Equal gaps on outer circle — even edge-to-edge spacing between slots of mixed sizes"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="2.5" r="2.4"/><circle cx="12.9" cy="10.4" r="1.4"/><circle cx="3.1" cy="10.4" r="1.4"/></svg></button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" id="distributeArcBtn" onclick="distributeOnArc()" title="Distribute on arc — first and last slot stay put, the rest spaced with equal gaps between them on the circular path"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M 3 12.5 A 5.5 5.5 0 1 1 13 12.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="3" cy="12.5" r="2"/><circle cx="13" cy="12.5" r="2"/><circle cx="8" cy="2.5" r="1.5"/></svg></button>
+                        <!-- Tools: every tool is always here, in the same place. One that does not
+                             apply to the selection is greyed, never hidden (updateSelectionTools). -->
+                        <div class="property-panel prop-block" id="toolsBlock">
+                            <div class="tools-head">
+                                <div class="block-title">Tools</div>
+                                <p class="tools-hint" id="toolsHint">Click an item on the canvas to use the tools.</p>
+                            </div>
+                            <div class="tool-grid">
+                                <button type="button" class="tool-tile is-off" data-tool="copy" aria-disabled="true" title="Click an item on the canvas first" onclick="selectionTool('copy')"><i class="fas fa-copy"></i><span>Copy</span></button>
+                                <button type="button" class="tool-tile danger is-off" data-tool="delete" aria-disabled="true" title="Click an item on the canvas first" onclick="selectionTool('delete')"><i class="fas fa-trash"></i><span>Delete</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="rotate" aria-disabled="true" title="Click an item on the canvas first" onclick="selectionTool('rotate')"><i class="fas fa-redo"></i><span>Turn 90°</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="flipH" aria-disabled="true" title="Click an item on the canvas first" onclick="selectionTool('flipH')"><i class="fas fa-arrows-alt-h"></i><span>Flip H</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="flipV" aria-disabled="true" title="Click an item on the canvas first" onclick="selectionTool('flipV')"><i class="fas fa-arrows-alt-v"></i><span>Flip V</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="align" aria-disabled="true" title="Select two or more items to line them up" onclick="selectionTool('align')"><i class="fas fa-align-left"></i><span>Align</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="group" aria-disabled="true" title="Select two or more items to group them" onclick="selectionTool('group')"><i class="fas fa-object-group"></i><span>Group</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="ungroup" aria-disabled="true" title="Select a group to split it" onclick="selectionTool('ungroup')"><i class="fas fa-object-ungroup"></i><span>Ungroup</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="crop" aria-disabled="true" title="Select an image to crop it" onclick="selectionTool('crop')"><i class="fas fa-crop-alt"></i><span>Crop</span></button>
+                                <button type="button" class="tool-tile is-off" data-tool="uncrop" aria-disabled="true" title="Select a cropped image" onclick="selectionTool('uncrop')"><i class="fas fa-expand"></i><span>Reset crop</span></button>
+                            </div>
+                            <!-- Crop mode: shown while the crop frame is on the canvas -->
+                            <div class="tool-sub" id="cropActiveRow" style="display:none;">
+                                <div class="mini-title">Place the frame, then</div>
+                                <div style="display: flex; gap: 5px;">
+                                    <button type="button" class="btn btn-sm btn-success" style="flex: 1;" onclick="applyCrop()"><i class="fas fa-check"></i> Apply crop</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="cancelCrop()">Cancel</button>
                                 </div>
                             </div>
-                        </div>
-                        <div class="property-panel" id="groupSection" style="display:none;">
-                            <div class="control-group">
-                                <label style="white-space: nowrap;">Group:</label>
-                                <div style="display: flex; gap: 6px; margin-bottom: 4px;">
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" id="groupBtn" onclick="groupSelected()" title="Group the selected objects — they move and scale as one (Ctrl+G)"><i class="fas fa-object-group"></i> Group</button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" id="ungroupBtn" onclick="ungroupSelected()" title="Split the selected group back into separate objects (Ctrl+Shift+G)"><i class="fas fa-object-ungroup"></i> Ungroup</button>
+                            <!-- Alignment: shown while two or more items are selected -->
+                            <div class="tool-sub" id="alignSection" style="display:none;">
+                                <div class="mini-title">Line up</div>
+                                <div class="tool-pair halves">
+                                    <div class="tool-grid cols-3">
+                                        <button type="button" class="tool-tile" onclick="alignSelected('left')" title="Align left edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="0.5" width="2" height="15"/><rect x="3" y="2.5" width="9" height="4"/><rect x="3" y="9.5" width="6" height="4"/></svg><span>Left</span></button>
+                                        <button type="button" class="tool-tile" onclick="alignSelected('centerh')" title="Align horizontal centres"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="7" y="0.5" width="2" height="15"/><rect x="3" y="2.5" width="10" height="4"/><rect x="5" y="9.5" width="6" height="4"/></svg><span>Centre</span></button>
+                                        <button type="button" class="tool-tile" onclick="alignSelected('right')" title="Align right edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="13" y="0.5" width="2" height="15"/><rect x="4" y="2.5" width="9" height="4"/><rect x="7" y="9.5" width="6" height="4"/></svg><span>Right</span></button>
+                                    </div>
+                                    <div class="tool-grid cols-3">
+                                        <button type="button" class="tool-tile" onclick="alignSelected('top')" title="Align top edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="1" width="15" height="2"/><rect x="2.5" y="3" width="4" height="9"/><rect x="9.5" y="3" width="4" height="6"/></svg><span>Top</span></button>
+                                        <button type="button" class="tool-tile" onclick="alignSelected('middle')" title="Align vertical centres"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="7" width="15" height="2"/><rect x="2.5" y="3" width="4" height="10"/><rect x="9.5" y="5" width="4" height="6"/></svg><span>Middle</span></button>
+                                        <button type="button" class="tool-tile" onclick="alignSelected('bottom')" title="Align bottom edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="13" width="15" height="2"/><rect x="2.5" y="4" width="4" height="9"/><rect x="9.5" y="7" width="4" height="6"/></svg><span>Bottom</span></button>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
-                        
-                        <div class="property-panel" id="objectProperties" style="display:none;">
-                            <div class="control-group" style="display: flex; gap: 8px;">
-                                <div style="flex: 1;">
-                                    <label style="white-space: nowrap;">X:</label>
-                                    <input type="number" id="posX" step="0.1">
-                                </div>
-                                <div style="flex: 1;">
-                                    <label style="white-space: nowrap;">Y:</label>
-                                    <input type="number" id="posY" step="0.1">
-                                </div>
-                            </div>
-                            <div class="control-group" style="display: flex; gap: 8px;">
-                                <div style="flex: 1;">
-                                    <label>Width:</label>
-                                    <input type="number" id="objWidth" step="0.1">
-                                </div>
-                                <div style="flex: 1;">
-                                    <label>Height:</label>
-                                    <input type="number" id="objHeight" step="0.1">
-                                </div>
-                            </div>
-                            <!-- Holder aspect-ratio lock — mirrors the Coach step-2 toggle and the object's drag behaviour. -->
-                            <button type="button" id="coach-aspect-right" class="btn btn-sm w-100 mb-1"
-                                    style="background:#ffc107;color:#333;border:1px solid #e0a800;font-weight:bold;"
-                                    onclick="Coach.toggleSelectedAspectLock()">🔓 Resize freely</button>
-                            <div class="control-group" id="cornerRadiusRotationGroup" style="display: flex; gap: 8px;">
-                                <div style="flex: 1;" id="cornerRadiusGroup">
-                                    <label style="white-space: nowrap;">Corner rounding:</label>
-                                    <input type="number" id="cornerRadius" step="0.1" min="0">
-                                </div>
-                                <div style="flex: 1;">
-                                    <label style="white-space: nowrap;">Rotation:</label>
-                                    <input type="number" id="objRotation" step="1">
-                                </div>
-                            </div>
-                            <div class="control-group" id="materialPresetGroup">
-                                <label>Material:</label>
-                                <select id="materialPreset" class="form-select">
-                                    <option value="color">Plastic</option>
-                                    <option value="birch">Birch Plywood</option>
-                                    <option value="oak">Oak Wood</option>
-                                    <option value="walnut">Walnut Wood</option>
-                                </select>
-                            </div>
-                            <div class="control-group" style="display: flex; gap: 8px; align-items: flex-start;">
-                                <div style="flex: 1;" id="fillColorGroup">
-                                    <label>Colour:</label>
-                                    <select id="fillColor" class="form-select" style="font-family: monospace;">
-                                        <option value="#000000" style="background: #000000; color: white;">⬛ Black</option>
-                                        <option value="#FFFFFF" style="background: #FFFFFF; color: black; border: 1px solid #ccc;">⬜ White</option>
-                                        <option value="#F5F5DC" style="background: #F5F5DC; color: black;">🟨 Mat White</option>
-                                        <option value="transparent" style="background: repeating-linear-gradient(45deg, #ccc, #ccc 5px, white 5px, white 10px);">⬜ No Fill</option>
-                                        <option value="#FF0000" style="background: #FF0000; color: white;">🟥 Red</option>
-                                        <option value="#FFFF00" style="background: #FFFF00; color: black;">🟨 Yellow</option>
-                                        <option value="#0000FF" style="background: #0000FF; color: white;">🟦 Blue</option>
-                                        <option value="#87CEEB" style="background: #87CEEB; color: black;">🟦 Light Blue</option>
-                                        <option value="#00FF00" style="background: #00FF00; color: black;">🟩 Green</option>
-                                    </select>
-                                </div>
-                                <div style="flex: 1;" id="strokeColorGroup">
-                                    <label>Border:</label>
-                                    <div class="color-picker-group">
-                                        <input type="color" id="strokeColor">
-                                        <input type="number" id="strokeWidth" min="0" max="20" step="0.1" placeholder="Width">
+                                <div class="tool-pair">
+                                    <div>
+                                        <div class="mini-title">Space out</div>
+                                        <div class="tool-grid cols-2">
+                                            <button type="button" class="tool-tile" id="distributeHBtn" onclick="distributeSelected('h')" title="Distribute horizontally — equal centre spacing between first and last"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="0.5" width="2" height="15"/><rect x="13" y="0.5" width="2" height="15"/><rect x="6" y="3" width="4" height="10"/></svg><span>Across</span></button>
+                                            <button type="button" class="tool-tile" id="distributeVBtn" onclick="distributeSelected('v')" title="Distribute vertically — equal centre spacing between first and last"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="0.5" y="1" width="15" height="2"/><rect x="0.5" y="13" width="15" height="2"/><rect x="3" y="6" width="10" height="4"/></svg><span>Down</span></button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="mini-title">On a circle</div>
+                                        <div class="tool-grid cols-4">
+                                            <button type="button" class="tool-tile" onclick="alignToCircle()" title="Align to outer circle — snap each outer edge onto the common circle, keeping angles"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="2.5" r="2"/><circle cx="12.8" cy="5.3" r="2"/><circle cx="12.8" cy="10.8" r="2"/></svg><span>Snap</span></button>
+                                            <button type="button" class="tool-tile" onclick="distributeOnCircle()" title="Space evenly on outer circle — equal angles, outer edges on the circle"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="2.5" r="2"/><circle cx="12.8" cy="10.8" r="2"/><circle cx="3.2" cy="10.8" r="2"/></svg><span>Angles</span></button>
+                                            <button type="button" class="tool-tile" onclick="distributeOnCircleGaps()" title="Equal gaps on outer circle — even edge-to-edge spacing between slots of mixed sizes"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="2.5" r="2.4"/><circle cx="12.9" cy="10.4" r="1.4"/><circle cx="3.1" cy="10.4" r="1.4"/></svg><span>Gaps</span></button>
+                                            <button type="button" class="tool-tile" id="distributeArcBtn" onclick="distributeOnArc()" title="Distribute on arc — first and last slot stay put, the rest spaced with equal gaps between them on the circular path"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M 3 12.5 A 5.5 5.5 0 1 1 13 12.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="3" cy="12.5" r="2"/><circle cx="13" cy="12.5" r="2"/><circle cx="8" cy="2.5" r="1.5"/></svg><span>Arc</span></button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="control-group" id="textPropsGroup" style="display:none;">
-                                <label>Font:</label>
-                                <select id="fontFamily" class="form-select">
-                                    <option value="Roboto">Roboto</option>
-                                    <option value="Lora">Lora</option>
-                                    <option value="Inconsolata">Inconsolata</option>
-                                    <option value="Open Sans">Open Sans</option>
-                                    <option value="Nunito">Nunito</option>
-                                    <option value="Varela Round">Varela Round</option>
-                                    <option value="Josefin Sans">Josefin Sans</option>
-                                    <option value="Anton">Anton</option>
-                                    <option value="Patrick Hand">Patrick Hand</option>
-                                    <option value="EB Garamond">EB Garamond</option>
-                                    <option value="PT Sans">PT Sans</option>
-                                    <option value="Cormorant Garamond">Cormorant Garamond</option>
-                                </select>
-                                <label class="mt-2">Font Size:</label>
-                                <input type="number" id="fontSize" min="8" max="200">
-                                <label class="mt-2">Text:</label>
-                                <input type="text" id="textContent">
-                                <label class="mt-2">Capitalisation:</label>
-                                <div id="textCaseGroup" style="display: flex; gap: 4px;">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="none" onclick="setTextCase('none')" title="Exactly as typed">Aa</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="lower" onclick="setTextCase('lower')" title="all lowercase">aa</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="title" onclick="setTextCase('title')" title="Capitalise Each Word">Aa Aa</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="upper" onclick="setTextCase('upper')" title="ALL CAPS">AA</button>
-                                </div>
-                                <label class="mt-2">Letter spacing:</label>
-                                <div style="display: flex; align-items: center; gap: 6px;">
-                                    <input type="range" id="letterSpacing" min="-100" max="800" step="10" value="0" style="flex: 1; padding: 0;">
-                                    <span id="letterSpacingVal" style="min-width: 2.6em; text-align: right; font-size: 0.85em;">0</span>
-                                </div>
-                            </div>
-                            <button class="btn btn-success w-100 mt-3" onclick="duplicateSelected()">
-                                <i class="fas fa-copy"></i> Make a copy
-                            </button>
-                            <div style="display: flex; gap: 4px; margin-top: 4px;">
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="mirrorHorizontal()">
-                                    <i class="fas fa-arrows-alt-h"></i> Flip H
-                                </button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="mirrorVertical()">
-                                    <i class="fas fa-arrows-alt-v"></i> Flip V
-                                </button>
-                                <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="rotate90()">
-                                    <i class="fas fa-redo"></i> 90°
-                                </button>
-                            </div>
-                            <!-- Image crop — visible only while an image (or its crop frame) is selected -->
-                            <div id="cropSection" style="display:none; margin-top: 4px;">
-                                <div id="cropStartRow" style="display: flex; gap: 4px;">
-                                    <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="startCrop()" title="Crop the image — position the frame, then Apply">
-                                        <i class="fas fa-crop-alt"></i> Crop image
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" id="cropResetBtn" onclick="resetCrop()" title="Restore the full uncropped image">
-                                        <i class="fas fa-expand"></i> Reset
-                                    </button>
-                                </div>
-                                <div id="cropActiveRow" style="display: none; gap: 4px;">
-                                    <button class="btn btn-sm btn-success" style="flex: 1;" onclick="applyCrop()">
-                                        <i class="fas fa-check"></i> Apply crop
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-secondary" style="flex: 1;" onclick="cancelCrop()">
-                                        Cancel
-                                    </button>
+                        </div>
+
+                        <!-- Values of the selected item, in fixed blocks -->
+                        <div id="objectProperties">
+                            <div class="property-panel prop-block is-off" data-block="size">
+                                <button type="button" class="block-title" title="Click an item on the canvas first" onclick="toggleSelectionBlock(this)"><span>Size and position</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="block-body">
+                                    <div class="control-group field-row">
+                                        <div class="field-pair">
+                                            <div>
+                                                <label>X:</label>
+                                                <input type="number" id="posX" step="0.1">
+                                            </div>
+                                            <div>
+                                                <label>Y:</label>
+                                                <input type="number" id="posY" step="0.1">
+                                            </div>
+                                        </div>
+                                        <div class="field-pair">
+                                            <div>
+                                                <label>Width:</label>
+                                                <input type="number" id="objWidth" step="0.1">
+                                            </div>
+                                            <div>
+                                                <label>Height:</label>
+                                                <input type="number" id="objHeight" step="0.1">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Holder aspect-ratio lock — mirrors the Coach step-2 toggle and the object's drag behaviour. -->
+                                    <button type="button" id="coach-aspect-right" class="btn btn-sm w-100 mb-1"
+                                            style="background:#ffc107;color:#333;border:1px solid #e0a800;font-weight:bold;"
+                                            onclick="Coach.toggleSelectedAspectLock()">🔓 Resize freely</button>
+                                    <div class="control-group" id="cornerRadiusRotationGroup" style="display: flex; gap: 8px;">
+                                        <div style="flex: 1;" id="cornerRadiusGroup">
+                                            <label style="white-space: nowrap;">Corner rounding:</label>
+                                            <input type="number" id="cornerRadius" step="0.1" min="0">
+                                        </div>
+                                        <div style="flex: 1;">
+                                            <label style="white-space: nowrap;">Rotation:</label>
+                                            <input type="number" id="objRotation" step="1">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <button class="btn btn-danger w-100 mt-2" onclick="deleteSelected()">
-                                <i class="fas fa-trash"></i> Delete (Del)
-                            </button>
+                            <div class="property-panel prop-block is-off" data-block="look">
+                                <button type="button" class="block-title" title="Click an item on the canvas first" onclick="toggleSelectionBlock(this)"><span>Look</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="block-body">
+                                    <div class="control-group" id="materialPresetGroup">
+                                        <label>Material:</label>
+                                        <select id="materialPreset" class="form-select">
+                                            <option value="color">Plastic</option>
+                                            <option value="birch">Birch Plywood</option>
+                                            <option value="oak">Oak Wood</option>
+                                            <option value="walnut">Walnut Wood</option>
+                                        </select>
+                                    </div>
+                                    <div class="control-group" style="display: flex; gap: 8px; align-items: flex-start;">
+                                        <div style="flex: 1;" id="fillColorGroup">
+                                            <label>Colour:</label>
+                                            <select id="fillColor" class="form-select" style="font-family: monospace;">
+                                                <option value="#000000" style="background: #000000; color: white;">⬛ Black</option>
+                                                <option value="#FFFFFF" style="background: #FFFFFF; color: black; border: 1px solid #ccc;">⬜ White</option>
+                                                <option value="#F5F5DC" style="background: #F5F5DC; color: black;">🟨 Mat White</option>
+                                                <option value="transparent" style="background: repeating-linear-gradient(45deg, #ccc, #ccc 5px, white 5px, white 10px);">⬜ No Fill</option>
+                                                <option value="#FF0000" style="background: #FF0000; color: white;">🟥 Red</option>
+                                                <option value="#FFFF00" style="background: #FFFF00; color: black;">🟨 Yellow</option>
+                                                <option value="#0000FF" style="background: #0000FF; color: white;">🟦 Blue</option>
+                                                <option value="#87CEEB" style="background: #87CEEB; color: black;">🟦 Light Blue</option>
+                                                <option value="#00FF00" style="background: #00FF00; color: black;">🟩 Green</option>
+                                            </select>
+                                        </div>
+                                        <div style="flex: 1;" id="strokeColorGroup">
+                                            <label>Border:</label>
+                                            <div class="color-picker-group">
+                                                <input type="color" id="strokeColor">
+                                                <input type="number" id="strokeWidth" min="0" max="20" step="0.1" placeholder="Width">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="property-panel prop-block is-off" data-block="text">
+                                <button type="button" class="block-title" title="Click an item on the canvas first" onclick="toggleSelectionBlock(this)"><span>Text</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="block-body">
+                                    <div class="control-group" id="textPropsGroup" style="display:none;">
+                                        <div class="field-row">
+                                            <div class="field-wide">
+                                                <label>Font:</label>
+                                                <select id="fontFamily" class="form-select">
+                                                    <optgroup label="Sans serif">
+                                                        <option value="Roboto">Roboto</option>
+                                                        <option value="Open Sans">Open Sans</option>
+                                                        <option value="PT Sans">PT Sans</option>
+                                                        <option value="Nunito">Nunito</option>
+                                                        <option value="Varela Round">Varela Round</option>
+                                                        <option value="Josefin Sans">Josefin Sans</option>
+                                                        <option value="Poppins">Poppins</option>
+                                                        <option value="Inconsolata">Inconsolata</option>
+                                                    </optgroup>
+                                                    <optgroup label="Serif">
+                                                        <option value="Lora">Lora</option>
+                                                        <option value="EB Garamond">EB Garamond</option>
+                                                        <option value="Cormorant Garamond">Cormorant Garamond</option>
+                                                        <option value="Marcellus">Marcellus</option>
+                                                        <option value="Prata">Prata</option>
+                                                        <option value="Cinzel">Cinzel</option>
+                                                    </optgroup>
+                                                    <optgroup label="Cursive and handwriting">
+                                                        <option value="Allura">Allura</option>
+                                                        <option value="Parisienne">Parisienne</option>
+                                                        <option value="Euphoria Script">Euphoria Script</option>
+                                                        <option value="Niconne">Niconne</option>
+                                                        <option value="Sacramento">Sacramento</option>
+                                                        <option value="Satisfy">Satisfy</option>
+                                                        <option value="Courgette">Courgette</option>
+                                                        <option value="Yellowtail">Yellowtail</option>
+                                                        <option value="Patrick Hand">Patrick Hand</option>
+                                                    </optgroup>
+                                                    <optgroup label="Display">
+                                                        <option value="Anton">Anton</option>
+                                                        <option value="Bebas Neue">Bebas Neue</option>
+                                                        <option value="Yeseva One">Yeseva One</option>
+                                                        <option value="Poiret One">Poiret One</option>
+                                                    </optgroup>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label>Size:</label>
+                                                <input type="number" id="fontSize" min="8" max="200">
+                                            </div>
+                                        </div>
+                                        <label class="mt-2">Text:</label>
+                                        <input type="text" id="textContent">
+                                        <div class="field-row mt-2">
+                                            <div class="field-wide">
+                                                <label>Capitalisation:</label>
+                                                <div id="textCaseGroup" style="display: flex; gap: 4px;">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="none" onclick="setTextCase('none')" title="Exactly as typed">Aa</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="lower" onclick="setTextCase('lower')" title="all lowercase">aa</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="title" onclick="setTextCase('title')" title="Capitalise Each Word">Aa Aa</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" style="flex: 1;" data-case="upper" onclick="setTextCase('upper')" title="ALL CAPS">AA</button>
+                                                </div>
+                                            </div>
+                                            <div class="field-wide">
+                                                <label>Letter spacing:</label>
+                                                <div style="display: flex; align-items: center; gap: 6px;">
+                                                    <input type="range" id="letterSpacing" min="-100" max="800" step="10" value="0" style="flex: 1; padding: 0;">
+                                                    <span id="letterSpacingVal" style="min-width: 2.6em; text-align: right; font-size: 0.85em;">0</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         
                         <h3 class="mt-4">Finish up</h3>
@@ -1135,7 +1306,7 @@
                                 <li><strong>Choose a material</strong> — a wood finish (birch, oak, walnut) or a solid plastic colour.</li>
                                 <li><strong>Add fixtures</strong> — optional mounting holes. Add them automatically or one at a time, drag them into place, and pick their colour.</li>
                                 <li><strong>Add your coins</strong> — pick a currency tab and add coins (or use “Add all selected” for the whole set), or enter a custom size.</li>
-                                <li><strong>Arrange the coins</strong> — try a layout (Grid, Circle, Rows, Fit to shape), move them all above the holder, or drag each coin yourself.</li>
+                                <li><strong>Arrange the coins</strong> — try a layout (Grid, Circle, Rows, Fit to shape), set your own number of coins in a row and in a column, move them all above the holder, or drag each coin yourself.</li>
                                 <li><strong>Personalise it</strong> — add a name or message, a country shape or your own SVG shape, or upload a logo, then preview the engraved look.</li>
                                 <li><strong>Review &amp; order</strong> — check the summary, then download the design, save the project, or request a quote.</li>
                             </ol>
@@ -1144,6 +1315,7 @@
                             <ul style="font-size: 0.85em; padding-left: 1.2em; margin: 0;">
                                 <li>Click an item to select it — drag to move, use the corner handles to resize.</li>
                                 <li>Edit colour, border, font and size in the <strong>Selected item</strong> panel on the right.</li>
+                                <li>The <strong>Tools</strong> block at the top of that panel always holds Copy, Delete, Flip, Align, Group and Crop. A greyed tool tells you what to select first.</li>
                                 <li><strong>Keep proportions / Resize freely</strong> sets whether a shape holds its aspect ratio while resizing.</li>
                                 <li>The toolbar above the canvas has zoom, <strong>Fit to screen</strong>, and holder size / unit settings.</li>
                             </ul>
@@ -1275,7 +1447,24 @@
                 'Patrick Hand':         'https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.0.8/files/patrick-hand-latin-400-normal.woff',
                 'EB Garamond':          'https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5.0.8/files/eb-garamond-latin-400-normal.woff',
                 'PT Sans':              'https://cdn.jsdelivr.net/npm/@fontsource/pt-sans@5.0.8/files/pt-sans-latin-400-normal.woff',
-                'Cormorant Garamond':   'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.0.8/files/cormorant-garamond-latin-400-normal.woff'
+                'Cormorant Garamond':   'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.0.8/files/cormorant-garamond-latin-400-normal.woff',
+                // Added 2026-12-08. Each was checked to export the same letter
+                // positions the canvas shows (see CLAUDE.md, "Adding a font").
+                'Allura':               'https://cdn.jsdelivr.net/npm/@fontsource/allura@5.3.1/files/allura-latin-400-normal.woff',
+                'Bebas Neue':           'https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.3.1/files/bebas-neue-latin-400-normal.woff',
+                'Cinzel':               'https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5.3.1/files/cinzel-latin-400-normal.woff',
+                'Courgette':            'https://cdn.jsdelivr.net/npm/@fontsource/courgette@5.3.1/files/courgette-latin-400-normal.woff',
+                'Euphoria Script':      'https://cdn.jsdelivr.net/npm/@fontsource/euphoria-script@5.3.1/files/euphoria-script-latin-400-normal.woff',
+                'Marcellus':            'https://cdn.jsdelivr.net/npm/@fontsource/marcellus@5.3.1/files/marcellus-latin-400-normal.woff',
+                'Niconne':              'https://cdn.jsdelivr.net/npm/@fontsource/niconne@5.3.1/files/niconne-latin-400-normal.woff',
+                'Parisienne':           'https://cdn.jsdelivr.net/npm/@fontsource/parisienne@5.3.1/files/parisienne-latin-400-normal.woff',
+                'Poiret One':           'https://cdn.jsdelivr.net/npm/@fontsource/poiret-one@5.3.1/files/poiret-one-latin-400-normal.woff',
+                'Poppins':              'https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.3.1/files/poppins-latin-400-normal.woff',
+                'Prata':                'https://cdn.jsdelivr.net/npm/@fontsource/prata@5.3.1/files/prata-latin-400-normal.woff',
+                'Sacramento':           'https://cdn.jsdelivr.net/npm/@fontsource/sacramento@5.3.1/files/sacramento-latin-400-normal.woff',
+                'Satisfy':              'https://cdn.jsdelivr.net/npm/@fontsource/satisfy@5.3.1/files/satisfy-latin-400-normal.woff',
+                'Yellowtail':           'https://cdn.jsdelivr.net/npm/@fontsource/yellowtail@5.3.1/files/yellowtail-latin-400-normal.woff',
+                'Yeseva One':           'https://cdn.jsdelivr.net/npm/@fontsource/yeseva-one@5.3.1/files/yeseva-one-latin-400-normal.woff'
             };
 
             // Bold cuts for the families the tool draws in bold (coin labels and
@@ -2307,11 +2496,9 @@
                         canvas.requestRenderAll();
                     }
                 });
-                // Alignment section: shown only while 2+ objects are selected.
+                // Tools block: which tools apply to the new selection.
                 ['selection:created', 'selection:updated', 'selection:cleared'].forEach(function(ev) {
-                    canvas.on(ev, updateAlignPanel);
-                    canvas.on(ev, updateGroupPanel);
-                    canvas.on(ev, updateCropButtons);
+                    canvas.on(ev, updateSelectionTools);
                 });
                 // Leaving the crop frame (selecting something else, clicking
                 // empty canvas, or deleting the frame) aborts crop mode.
@@ -2323,7 +2510,7 @@
                 canvas.on('object:removed', function(e) {
                     if (cropState && e.target === cropState.rect) {
                         cropState = null;
-                        updateCropButtons();
+                        updateSelectionTools();
                     }
                 });
                 canvas.on('object:scaling', refreshCornersWhileScaling);
@@ -3747,7 +3934,7 @@
                 const obj = canvas.getActiveObject();
                 if (!obj) return;
                 
-                document.getElementById('objectProperties').style.display = 'block';
+                updateSelectionTools();
                 
                 const scale = canvas.scale;
                 let unit = currentUnit;
@@ -3913,7 +4100,7 @@
             }
             
             function clearPropertiesPanel() {
-                document.getElementById('objectProperties').style.display = 'none';
+                updateSelectionTools();
             }
             
             // Add property change listeners
@@ -4300,26 +4487,149 @@
                 saveState();
             }
             
-            // Delete selected object(s)
+            /* ── Selected item panel: Tools block and value blocks ─────────
+               Every tool is always on screen, in the same place. A tool that
+               does not apply to the current selection is greyed, never
+               hidden, and says what it needs: in its tooltip, and in the line
+               under the tools when it is clicked. Greyed tools carry the
+               is-off class instead of the disabled attribute so they still
+               get the hover and the click. The value blocks below (Size and
+               position, Look, Text) work the same way: greyed when they do
+               not apply. This one function replaces the former show / hide
+               helpers for the alignment, group and crop sections. */
+            let alignOpen = true; // alignment buttons shown while 2+ items are selected
+
+            const SELECTION_TOOL_TIPS = {
+                copy:    'Make a copy of the selected item (Ctrl+D)',
+                delete:  'Delete the selected item (Del)',
+                rotate:  'Turn the selected item 90° clockwise',
+                flipH:   'Flip left to right',
+                flipV:   'Flip top to bottom',
+                align:   'Show or hide the alignment buttons',
+                group:   'Group the selected items so they move and scale as one (Ctrl+G)',
+                ungroup: 'Split the selected group back into separate items (Ctrl+Shift+G)',
+                crop:    'Crop the image: place the frame, then choose Apply crop',
+                uncrop:  'Restore the full uncropped image'
+            };
+
+            function selectionLabel(obj) {
+                if (!obj) return 'nothing';
+                if (obj.type === 'activeSelection') return obj.getObjects().length + ' items';
+                if (obj.shapeType === 'cropTool') return 'crop frame';
+                if (obj.shapeType === 'currency') return 'coin slot';
+                if (obj.type === 'image') return 'image';
+                if (obj.type === 'i-text' || obj.type === 'text' || obj.bendSourceText) return 'text';
+                if (obj.type === 'group') return 'group';
+                return 'shape';
+            }
+
+            function isCroppedImage(obj) {
+                if (!obj || obj.type !== 'image' || !obj._element) return false;
+                const el = obj._element;
+                return (obj.cropX || 0) !== 0 || (obj.cropY || 0) !== 0 ||
+                       obj.width  !== (el.naturalWidth  || el.width) ||
+                       obj.height !== (el.naturalHeight || el.height);
+            }
+
+            // Why each tool cannot be used right now ('' = ready to use).
+            function selectionToolReasons() {
+                const obj = canvas ? canvas.getActiveObject() : null;
+                const n = (obj && obj.type === 'activeSelection') ? obj.getObjects().length : 0;
+                const isImg = !!obj && obj.type === 'image';
+                const pick = obj ? '' : 'Click an item on the canvas first';
+                return {
+                    copy: pick, delete: pick, rotate: pick, flipH: pick, flipV: pick,
+                    align:   n >= 2 ? '' : 'Select two or more items to line them up',
+                    group:   n >= 2 ? '' : 'Select two or more items to group them',
+                    ungroup: canUngroup(obj) ? '' :
+                             (obj && obj.shapeType === 'currency' ? 'A coin slot cannot be split' : 'Select a group to split it'),
+                    crop:    (isImg || cropState) ? '' : 'Select an image to crop it',
+                    uncrop:  isCroppedImage(obj) ? '' : (isImg ? 'This image is not cropped' : 'Select a cropped image')
+                };
+            }
+
+            function updateSelectionTools() {
+                const block = document.getElementById('toolsBlock');
+                if (!block || !canvas) return;
+                const obj = canvas.getActiveObject();
+                const n = (obj && obj.type === 'activeSelection') ? obj.getObjects().length : 0;
+                const cropping = !!cropState;
+                const why = selectionToolReasons();
+
+                block.querySelectorAll('.tool-tile[data-tool]').forEach(function(tile) {
+                    const id = tile.dataset.tool;
+                    const off = !!why[id];
+                    tile.classList.toggle('is-off', off);
+                    tile.setAttribute('aria-disabled', off ? 'true' : 'false');
+                    tile.title = off ? why[id] : SELECTION_TOOL_TIPS[id];
+                    if (id === 'align') tile.classList.toggle('is-on', n >= 2 && alignOpen);
+                    if (id === 'crop')  tile.classList.toggle('is-on', cropping);
+                });
+
+                // Alignment buttons: inside the Tools block while 2+ items are selected
+                document.getElementById('alignSection').style.display = (n >= 2 && alignOpen) ? 'block' : 'none';
+                ['distributeHBtn', 'distributeVBtn', 'distributeArcBtn'].forEach(function(id) {
+                    const b = document.getElementById(id);
+                    if (b) b.disabled = n < 3; // nothing between first and last
+                });
+                // Crop mode: Apply / Cancel sit directly under the tools
+                document.getElementById('cropActiveRow').style.display = cropping ? 'block' : 'none';
+
+                const chip = document.getElementById('selectionChip');
+                if (chip) chip.textContent = selectionLabel(obj);
+                const isText = !!obj && (obj.type === 'i-text' || obj.type === 'text');
+                document.querySelectorAll('#objectProperties .prop-block').forEach(function(b) {
+                    const off = !obj || (b.dataset.block === 'text' && !isText);
+                    b.classList.toggle('is-off', off);
+                    const title = b.querySelector('.block-title');
+                    if (title) title.title = !off ? 'Fold or unfold' :
+                        (obj ? 'Select a text to change its font' : 'Click an item on the canvas first');
+                });
+
+                const hint = document.getElementById('toolsHint');
+                if (hint) {
+                    hint.classList.remove('is-reason');
+                    hint.textContent = obj ? 'A greyed tool says what it needs when you click it.' :
+                        'Click an item on the canvas to use the tools.';
+                }
+            }
+
+            // Click on a tool in the Tools block.
+            function selectionTool(id) {
+                const why = selectionToolReasons()[id];
+                if (why || (id === 'crop' && cropState)) {
+                    const hint = document.getElementById('toolsHint');
+                    if (hint) {
+                        hint.classList.add('is-reason');
+                        hint.textContent = (why || 'Place the frame, then choose Apply crop or Cancel') + '.';
+                    }
+                    return;
+                }
+                switch (id) {
+                    case 'copy':    duplicateSelected(); break;
+                    case 'delete':  deleteSelected(); break;
+                    case 'rotate':  rotate90(); break;
+                    case 'flipH':   mirrorHorizontal(); break;
+                    case 'flipV':   mirrorVertical(); break;
+                    case 'align':   alignOpen = !alignOpen; updateSelectionTools(); break;
+                    case 'group':   groupSelected(); break;
+                    case 'ungroup': ungroupSelected(); break;
+                    case 'crop':    startCrop(); break;
+                    case 'uncrop':  resetCrop(); break;
+                }
+            }
+
+            // Fold or unfold a value block (Size and position, Look, Text).
+            function toggleSelectionBlock(titleEl) {
+                const b = titleEl.closest('.prop-block');
+                if (b && !b.classList.contains('is-off')) b.classList.toggle('is-folded');
+            }
+
             // ── Align & distribute (multi-selection only) ────────────────
             // Operates on the children of the active selection via absolute
             // bounding rects. Child left/top deltas equal canvas-space deltas
             // only while the selection frame is untransformed — true for a
-            // fresh drag-selection, which is when this panel is visible.
-            function updateAlignPanel() {
-                const el = document.getElementById('alignSection');
-                if (!el || !canvas) return;
-                const a = canvas.getActiveObject();
-                const n = (a && a.type === 'activeSelection') ? a.getObjects().length : 0;
-                el.style.display = n >= 2 ? 'block' : 'none';
-                const distH = document.getElementById('distributeHBtn');
-                const distV = document.getElementById('distributeVBtn');
-                const distA = document.getElementById('distributeArcBtn');
-                if (distH) distH.disabled = n < 3; // nothing between first and last
-                if (distV) distV.disabled = n < 3;
-                if (distA) distA.disabled = n < 3;
-            }
-
+            // fresh drag-selection, which is when these buttons are visible.
             // Rebuild the selection frame after programmatically moving its
             // children — fabric never recomputes activeSelection bounds, so the
             // old box would hang around the pre-alignment area.
@@ -4565,19 +4875,6 @@
                 return !!obj && obj.type === 'group' && obj.shapeType !== 'currency';
             }
 
-            function updateGroupPanel() {
-                const el = document.getElementById('groupSection');
-                if (!el || !canvas) return;
-                const a = canvas.getActiveObject();
-                const n = (a && a.type === 'activeSelection') ? a.getObjects().length : 0;
-                const ungroupable = canUngroup(a);
-                el.style.display = (n >= 2 || ungroupable) ? 'block' : 'none';
-                const gBtn = document.getElementById('groupBtn');
-                const uBtn = document.getElementById('ungroupBtn');
-                if (gBtn) gBtn.disabled = n < 2;
-                if (uBtn) uBtn.disabled = !ungroupable;
-            }
-
             function groupSelected() {
                 const sel = canvas.getActiveObject();
                 if (!sel || sel.type !== 'activeSelection') return;
@@ -4590,8 +4887,7 @@
                 if (canvas._autoFitQueue) canvas._autoFitQueue = [];
                 canvas.requestRenderAll();
                 updatePropertiesPanel();
-                updateAlignPanel();
-                updateGroupPanel();
+                updateSelectionTools();
                 saveState();
             }
 
@@ -4605,8 +4901,7 @@
                 if (canvas._autoFitQueue) canvas._autoFitQueue = [];
                 canvas.requestRenderAll();
                 updatePropertiesPanel();
-                updateAlignPanel();
-                updateGroupPanel();
+                updateSelectionTools();
                 saveState();
             }
 
@@ -4692,28 +4987,6 @@
                project saves, and Reset restores the full bitmap any time. */
             let cropState = null; // { img, rect } while crop mode is active
 
-            function updateCropButtons() {
-                const section = document.getElementById('cropSection');
-                if (!section || !canvas) return;
-                const obj = canvas.getActiveObject();
-                const isImg = !!obj && obj.type === 'image';
-                const cropping = !!cropState;
-                section.style.display = (isImg || cropping) ? 'block' : 'none';
-                document.getElementById('cropStartRow').style.display  = cropping ? 'none' : 'flex';
-                document.getElementById('cropActiveRow').style.display = cropping ? 'flex' : 'none';
-                const resetBtn = document.getElementById('cropResetBtn');
-                if (resetBtn) {
-                    let cropped = false;
-                    if (isImg && obj._element) {
-                        const el = obj._element;
-                        cropped = (obj.cropX || 0) !== 0 || (obj.cropY || 0) !== 0 ||
-                                  obj.width  !== (el.naturalWidth  || el.width) ||
-                                  obj.height !== (el.naturalHeight || el.height);
-                    }
-                    resetBtn.disabled = !cropped;
-                }
-            }
-
             function startCrop() {
                 const img = canvas.getActiveObject();
                 if (!img || img.type !== 'image' || cropState) return;
@@ -4749,7 +5022,7 @@
                 }
                 cropState = { img: img, rect: rect };
                 canvas.requestRenderAll();
-                updateCropButtons();
+                updateSelectionTools();
             }
 
             // Remove the frame and leave crop mode. Keeps whatever the user
@@ -4761,7 +5034,7 @@
                 if (canvas.getActiveObject() === rect) canvas.discardActiveObject();
                 canvas.remove(rect);
                 canvas.requestRenderAll();
-                updateCropButtons();
+                updateSelectionTools();
             }
 
             function cancelCrop() {
@@ -4809,7 +5082,7 @@
                 canvas.setActiveObject(img);
                 canvas.requestRenderAll();
                 updatePropertiesPanel();
-                updateCropButtons();
+                updateSelectionTools();
                 saveState();
             }
 
@@ -4825,7 +5098,7 @@
                 img.setCoords();
                 canvas.requestRenderAll();
                 updatePropertiesPanel();
-                updateCropButtons();
+                updateSelectionTools();
                 saveState();
             }
 
@@ -5800,14 +6073,44 @@
                 // value starts with https://script.google.com/ the backup is skipped and
                 // a FormSubmit failure is reported to the customer as before.
                 backupUrl: 'https://script.google.com/macros/s/AKfycbx29sTxORfuVQkryqCuohXugx4pSE8F-Px56Bb8rKLp5JIHHmxHlScugmwhnqPrVXY/exec',
+                // Time limits. A limit covers the upload too, so each one grows with the
+                // attachments: the base value plus PerMb for every MB, up to Max. Measured
+                // 2026-12-08 on a 1.8 Mbit/s uplink: the backup needs about 2 s plus 5 s per
+                // MB, and a design with a 7.5 MB project file missed the old fixed limits
+                // of 15 s and 30 s on both channels, so the request was lost.
                 primaryTimeoutMs: 15000,
+                primaryTimeoutPerMbMs: 6000,
+                primaryTimeoutMaxMs: 60000,
                 backupTimeoutMs: 30000,
+                backupTimeoutPerMbMs: 12000,
+                backupTimeoutMaxMs: 180000,
+                // FormSubmit takes about 10 MB of files in one request. A larger design
+                // skips it and goes straight to the backup (when one is configured),
+                // which accepts 17 MB (MAX_TOTAL_BYTES in Code.gs).
+                primaryMaxBytes: 10 * 1024 * 1024,
+                // From this size on the form tells the customer that sending takes a while.
+                slowNoticeBytes: 2 * 1024 * 1024,
                 subject: 'New Design Quote Request - HillSpring Crafts'
             };
 
             function quoteBackupConfigured() {
                 return typeof QUOTE_DELIVERY.backupUrl === 'string' &&
                        QUOTE_DELIVERY.backupUrl.indexOf('https://script.google.com/') === 0;
+            }
+
+            // Total size of the attachments, in bytes.
+            function quoteFilesBytes(files) {
+                return files.reduce(function(sum, entry) {
+                    return sum + (entry && entry.file && entry.file.size ? entry.file.size : 0);
+                }, 0);
+            }
+
+            // Time limit for one channel ('primary' or 'backup') and these attachments.
+            function quoteTimeoutMs(channel, files) {
+                const megabytes = quoteFilesBytes(files) / 1048576;
+                return Math.min(QUOTE_DELIVERY[channel + 'TimeoutMaxMs'],
+                                QUOTE_DELIVERY[channel + 'TimeoutMs'] +
+                                Math.ceil(megabytes * QUOTE_DELIVERY[channel + 'TimeoutPerMbMs']));
             }
 
             // fetch() that gives up after `ms` milliseconds (rejects with an AbortError).
@@ -5833,7 +6136,7 @@
                     method: 'POST',
                     body: formData,
                     headers: { 'Accept': 'application/json' }
-                }, QUOTE_DELIVERY.primaryTimeoutMs);
+                }, quoteTimeoutMs('primary', files));
                 if (!response.ok) throw new Error('FormSubmit responded with HTTP ' + response.status);
             }
 
@@ -5858,7 +6161,7 @@
                     body: JSON.stringify(payload),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     redirect: 'follow'
-                }, QUOTE_DELIVERY.backupTimeoutMs);
+                }, quoteTimeoutMs('backup', files));
                 if (!response.ok) throw new Error('Backup responded with HTTP ' + response.status);
                 let result = null;
                 try {
@@ -5886,6 +6189,9 @@
             // Resolves with the channel that delivered: 'formsubmit' or 'backup'.
             async function sendQuoteRequest(fields, files, onFallback) {
                 try {
+                    if (quoteBackupConfigured() && quoteFilesBytes(files) > QUOTE_DELIVERY.primaryMaxBytes) {
+                        throw new Error('Skipped: the attachments are larger than FormSubmit takes');
+                    }
                     await sendQuoteViaFormSubmit(fields, files);
                     return 'formsubmit';
                 } catch (primaryError) {
@@ -5955,6 +6261,12 @@
                                 }
                             } catch (projErr) {
                                 console.warn('Could not attach project file:', projErr);
+                            }
+
+                            // A large design takes a while to upload. Say so, or the spinner
+                            // looks stuck and the page gets closed before the request is out.
+                            if (quoteFilesBytes(files) > QUOTE_DELIVERY.slowNoticeBytes) {
+                                formMessages.innerHTML = '<div class="alert alert-info"><i class="fas fa-hourglass-half"></i> Your design is large, so sending can take a few minutes. Please keep this page open.</div>';
                             }
 
                             // FormSubmit first; the Google Apps Script backup if that fails.
@@ -8341,8 +8653,14 @@
            one of three patterns.  Containment test is axis-aligned bbox
            (good enough for rectangles, circles, ellipses).  Irregular
            shapes (ellipse / country / imported SVG) additionally clamp the
-           geometric layouts inside the real silhouette via a distance field. */
-        Coach.arrange = function(pattern) {
+           geometric layouts inside the real silhouette via a distance field.
+           'custom' is the customer's own lattice: opts = { cols, rows } (coins
+           in a row, coins in a column), filled row by row. Both numbers are
+           taken as given: a last row that is not full keeps the spacing of the
+           full ones, and coins beyond cols × rows go outside the holder. It is
+           laid out as asked even when it does not fit; Coach.arrangeResult
+           ({ cols, rows, fits, left, moved }) then says so. */
+        Coach.arrange = function(pattern, opts) {
             // Guard: canvas must exist
             if (!cv()) return false;
 
@@ -8442,6 +8760,16 @@
             const edgeMarginPx = 4 * (canvas.scale || 1);   // coin edge >= 4 mm inside the outline
             const maxR = maxFoot / 2;
             const insideOK = (x, y, rc) => !field ? true : field.distAt(x, y) >= rc + edgeMarginPx;
+
+            // One straight line of `count` slots just above the holder, centred on its
+            // width. Used by 'custom' for every coin that gets no place inside.
+            function lineAboveHolder(count) {
+                const gapAbove = Math.max(maxFoot * 0.06, 3 * (canvas.scale || 1));
+                const y = top - gapAbove - maxFoot / 2;
+                const out = [];
+                for (let i = 0; i < count; i++) out.push({ x: hc.x + (i - (count - 1) / 2) * cell, y: y });
+                return out;
+            }
 
             // Build position array — length === targets.length, inside first, perimeter for surplus
             let positions = [];
@@ -8634,6 +8962,64 @@
                     const row = Math.floor(i / cols);
                     positions.push({ x: startX + col * cell, y: firstY - row * cell });
                 }
+            } else if (pattern === 'custom') {
+                // The customer's own rows and columns, both exactly as given. Coins
+                // fill the lattice row by row; a last row that is not full starts at
+                // the same left edge and keeps the same spacing as the full rows.
+                // Coins beyond cols × rows go outside the holder, like the surplus of
+                // the other layouts. The lattice is centred on the holder and is never
+                // thinned out to follow the outline (that is what the other layouts
+                // do): if it cannot fit, it is still placed and reported as not fitting.
+                const n = targets.length;
+                const want = opts || {};
+                const whole = (v) => Math.max(1, Math.round(Number(v)) || 1);
+                const cols = whole(want.cols), rows = whole(want.rows);
+                const nIn  = Math.min(n, cols * rows);          // coins that get a slot
+                // The block that is centred is the part of the lattice that holds coins.
+                const usedCols = Math.min(cols, nIn), usedRows = Math.ceil(nIn / cols);
+
+                const coinR = targets.map(c => Math.max(c.getScaledWidth(), c.getScaledHeight()) / 2);
+                // Spacing: the usual cell, tightened down to a 3 mm gap between the
+                // largest coins when that is what it takes to fit inside the holder.
+                const gap       = Math.max(maxFoot * 0.06, 3 * (canvas.scale || 1));
+                const minPitch  = maxFoot + gap * 1.02;
+                const basePitch = Math.max(cell, minPitch);
+
+                // How far inside the holder outline a point lies (canvas px).
+                const isRect = (holder.shapeType === 'rectangle' || holder.shapeType === 'rectangle-outline') && !holder.angle;
+                const isCirc = holder.shapeType === 'circle' || holder.shapeType === 'circle-outline';
+                const sfield = (isRect || isCirc) ? null : (field || Coach._holderDistanceField(holder));
+                const depth = (x, y) => {
+                    if (isRect) return Math.min(x - left, left + hw - x, y - top, top + hh - y);
+                    if (isCirc) return Math.min(hw, hh) / 2 - Math.hypot(x - hc.x, y - hc.y);
+                    return sfield ? sfield.distAt(x, y) : Infinity;
+                };
+                const centre = sfield ? sfield.centroid : hc;
+                const layout = (pitch) => targets.slice(0, nIn).map((_, i) => ({
+                    x: centre.x + (i % cols - (usedCols - 1) / 2) * pitch,
+                    y: centre.y + (Math.floor(i / cols) - (usedRows - 1) / 2) * pitch
+                }));
+                // Every coin's edge at least 4 mm inside the outline, like the other layouts.
+                // (The silhouette field is a raster, so it gets half a pixel of slack.)
+                const slack = sfield ? 0.5 : 0.01;
+                const fitsAt = (pitch) => layout(pitch).every((p, i) => depth(p.x, p.y) >= coinR[i] + edgeMarginPx - slack);
+
+                let pitch = basePitch, fits = fitsAt(basePitch);
+                if (!fits && minPitch < basePitch) {
+                    if (fitsAt(minPitch)) {
+                        let lo = minPitch, hi = basePitch;
+                        for (let k = 0; k < 12; k++) {
+                            const mid = (lo + hi) / 2;
+                            if (fitsAt(mid)) lo = mid; else hi = mid;
+                        }
+                        pitch = lo; fits = true;
+                    } else {
+                        pitch = minPitch;
+                    }
+                }
+                positions = layout(pitch);
+                if (n > nIn) positions = positions.concat(lineAboveHolder(n - nIn));
+                Coach.arrangeResult = { cols: cols, rows: rows, fits: fits, left: n - nIn, moved: 0 };
             } else if (IRREGULAR && field) {
                 // Irregular holder: generate the pattern's slots over the holder, then keep
                 // only those inside the silhouette AND clear of fixtures, preserving order.
@@ -8794,7 +9180,7 @@
                     return true;
                 };
                 const ok = (x, y, rc) => clearOfFixtures(x, y, rc) && clearOfPlaced(x, y, rc) && insideOK(x, y, rc);
-                const search = (p, rc) => {
+                const search = (p, rc, ok) => {
                     const stepR = Math.max(rc * 0.4, 4);
                     for (let ring = 1; ring <= 120; ring++) {
                         const R = ring * stepR;
@@ -8808,12 +9194,32 @@
                     }
                     return null;
                 };
-                for (let i = 0; i < targets.length; i++) {
-                    const rc = Math.max(targets[i].getScaledWidth(), targets[i].getScaledHeight()) / 2;
-                    let p = positions[i] || { x: hc.x, y: hc.y };
-                    if (!ok(p.x, p.y, rc)) p = search(p, rc) || p;
-                    positions[i] = p;
-                    placedNow.push({ x: p.x, y: p.y, r: rc });
+                const radiusOf = (i) => Math.max(targets[i].getScaledWidth(), targets[i].getScaledHeight()) / 2;
+                if (pattern === 'custom') {
+                    // The customer's lattice stays as it is. A coin whose slot sits on a
+                    // fixture is not squeezed in somewhere nearby (that pushed it over
+                    // the holder edge): it leaves the holder and joins the coins that
+                    // had no slot, all in one line above the holder.
+                    const res = Coach.arrangeResult || { left: 0 };
+                    const inLattice = targets.length - res.left;
+                    const outside = [];
+                    for (let i = 0; i < inLattice; i++) {
+                        if (!clearOfFixtures(positions[i].x, positions[i].y, radiusOf(i))) outside.push(i);
+                    }
+                    res.moved = outside.length;
+                    if (outside.length) {
+                        for (let i = inLattice; i < targets.length; i++) outside.push(i);
+                        const line = lineAboveHolder(outside.length);
+                        outside.forEach((i, k) => { positions[i] = line[k]; });
+                    }
+                } else {
+                    for (let i = 0; i < targets.length; i++) {
+                        const rc = radiusOf(i);
+                        let p = positions[i] || { x: hc.x, y: hc.y };
+                        if (!ok(p.x, p.y, rc)) p = search(p, rc, ok) || p;
+                        positions[i] = p;
+                        placedNow.push({ x: p.x, y: p.y, r: rc });
+                    }
                 }
             }
 
@@ -9192,13 +9598,25 @@
                         }
                     };
 
+                    // Size of the holder's own outline (the line that gets cut), in
+                    // canvas px. Fabric's getScaledWidth() adds the width of a uniform
+                    // stroke on top; measuring with it made every typed size come out
+                    // a fraction short (200 mm gave a 199.9 mm outline) and the
+                    // right panel showed that. The size fields below read the same
+                    // measure, so a typed value comes back unchanged.
+                    const outlineSize = (obj) => {
+                        const sw = obj.strokeUniform ? (obj.strokeWidth || 0) : 0;
+                        return { w: obj.getScaledWidth() - sw, h: obj.getScaledHeight() - sw };
+                    };
+
                     // ── FIX G: resize the holder object itself (in mm) ────
                     const resizeHolder = (wMm, hMm, lockAspect) => {
                         const obj = Coach.state.holderObj;
                         if (!obj || !cv()) return;
                         const scale = canvas.scale || 1;
-                        const curW = obj.getScaledWidth();
-                        const curH = obj.getScaledHeight();
+                        const cur = outlineSize(obj);
+                        const curW = cur.w;
+                        const curH = cur.h;
                         if (!curW || !curH) return;
                         const ratioX = (wMm * scale) / curW;
                         // When not aspect-locked, only resize height if a valid value was given —
@@ -9241,9 +9659,9 @@
                         const obj = Coach.state.holderObj;
                         if (!obj || !cv()) return;
                         const scale = canvas.scale || 1;
-                        const wMm = obj.getScaledWidth() / scale;
-                        const hMm = obj.getScaledHeight() / scale;
-                        if (!wMm || !hMm) return;
+                        const wMm = outlineSize(obj).w / scale;
+                        const hMm = outlineSize(obj).h / scale;
+                        if (!(wMm > 0) || !(hMm > 0)) return;
                         resizeHolder(COUNTRY_HOLDER_MM * wMm / Math.max(wMm, hMm), null, true);
                     };
 
@@ -9431,6 +9849,21 @@
                     const holderType = Coach.state.holderType;
                     const lockAspect = Coach.isAspectLocked(Coach.state.holderObj);
                     const scaleNow   = (cv() && canvas.scale) ? canvas.scale : 1;
+                    // A rectangle is sized by both sides, so Width and Height are
+                    // always offered for it, and also before any shape is picked
+                    // (the stored size is then the rectangle's). Typed values are
+                    // applied exactly as typed; Keep proportions only governs
+                    // dragging and the right-panel fields. Every other shape keeps
+                    // one field while its proportions are locked (a circle's
+                    // diameter, a country's width) and gets Height when unlocked.
+                    const isRectHolder = hasHolder &&
+                        (Coach.state.holderObj.shapeType === 'rectangle' || Coach.state.holderObj.shapeType === 'rectangle-outline');
+                    const sizeLock = lockAspect && !isRectHolder;   // one field, height follows width
+                    const showHeight = !hasHolder || !sizeLock;
+                    // With a holder on the canvas the fields show its real size (it
+                    // may have been dragged, typed in the right panel or come from a
+                    // template); the stored size only seeds them before a shape exists.
+                    const realMm = (px) => parseFloat((px / scaleNow).toFixed(2));
 
                     const sizeSection = mkEl('div', { className: 'coach-card' });
                     sizeSection.appendChild(mkEl('label', { className: 'form-label small fw-semibold mb-1', textContent: 'Coin holder size (mm)' }));
@@ -9444,11 +9877,10 @@
                         type: 'number', id: 'coach-holder-w', className: 'form-control form-control-sm',
                         min: '1', step: '0.1', style: 'width:70px'
                     });
-                    // Seed: stored value first, else current holder width
-                    if (Coach.state.holderW) {
+                    if (hasHolder) {
+                        wInput.value = realMm(outlineSize(Coach.state.holderObj).w);
+                    } else if (Coach.state.holderW) {
                         wInput.value = Coach.state.holderW;
-                    } else if (hasHolder) {
-                        wInput.value = parseFloat((Coach.state.holderObj.getScaledWidth() / scaleNow).toFixed(2));
                     }
                     wInput.addEventListener('input', () => {
                         const v = parseFloat(wInput.value);
@@ -9458,19 +9890,20 @@
                     wWrap.appendChild(wInput);
                     sizeRow.appendChild(wWrap);
 
-                    // Height input — hidden once a country/imported holder is chosen (aspect-locked)
+                    // Height input — always there for a rectangle; hidden for a circle /
+                    // country / imported holder while its proportions are locked
                     let hInput = null;
-                    if (!lockAspect) {
+                    if (showHeight) {
                         const hWrap = mkEl('div');
                         hWrap.appendChild(mkEl('label', { htmlFor: 'coach-holder-h', className: 'form-label small mb-0', textContent: 'Height' }));
                         hInput = mkEl('input', {
                             type: 'number', id: 'coach-holder-h', className: 'form-control form-control-sm',
                             min: '1', step: '0.1', style: 'width:70px'
                         });
-                        if (Coach.state.holderH) {
+                        if (hasHolder) {
+                            hInput.value = realMm(outlineSize(Coach.state.holderObj).h);
+                        } else if (Coach.state.holderH) {
                             hInput.value = Coach.state.holderH;
-                        } else if (hasHolder) {
-                            hInput.value = parseFloat((Coach.state.holderObj.getScaledHeight() / scaleNow).toFixed(2));
                         }
                         hInput.addEventListener('input', () => {
                             const v = parseFloat(hInput.value);
@@ -9490,7 +9923,7 @@
                         Coach.state.holderW = w;
                         Coach.state.holderH = (hInput && !isNaN(h) && h > 0) ? h : Coach.state.holderH;
                         if (Coach.state.holderObj) {
-                            resizeHolder(w, lockAspect ? null : h, lockAspect);
+                            resizeHolder(w, sizeLock ? null : h, sizeLock);
                         }
                         // else: stored — will apply automatically once a shape is picked
                     });
@@ -10102,6 +10535,10 @@
                     el.appendChild(arrCard);
                     arrCard.appendChild(nudge);
 
+                    // Message under the rows-and-columns fields (see below); any
+                    // other layout clears it.
+                    const gridNote = mkEl('p', { className: 'small text-danger mt-1 mb-0', style: 'display:none' });
+
                     // Layout buttons — max two per row
                     const btnRow = mkEl('div', { className: 'coach-row coach-row-2 mb-3' });
 
@@ -10113,6 +10550,7 @@
                         });
                         btn.addEventListener('click', () => {
                             nudge.style.display = Coach.arrange(patternKey) ? 'none' : '';
+                            gridNote.style.display = 'none';
                         });
                         return btn;
                     };
@@ -10135,6 +10573,89 @@
                         className: 'small text-muted mb-2',
                         textContent: "Arrange your coins to follow the holder's shape, then drag any coin to fine-tune."
                     }));
+
+                    /* ── Your own rows and columns ─────────────────────────
+                       Two independent whole-number fields: how many coins in a
+                       row and how many in a column. The customer decides both;
+                       neither is corrected to match the coin count. Coins fill
+                       row by row, so the last row may be left unfinished, and
+                       coins that have no slot are put outside the holder. */
+                    const gridCard = mkEl('div', { className: 'coach-card' });
+                    el.appendChild(gridCard);
+                    gridCard.appendChild(mkEl('div', { className: 'fw-semibold small mb-1', textContent: 'Your own rows and columns' }));
+
+                    const coinCount = () => cv() ? canvas.getObjects().filter(o => o.shapeType === 'currency').length : 0;
+                    const wholeOf = (input) => { const v = Math.round(parseFloat(input.value)); return v >= 1 ? v : null; };
+
+                    const gridRow = mkEl('div', { className: 'd-flex gap-2 align-items-end' });
+                    const mkCountField = (id, label) => {
+                        const wrap = mkEl('div');
+                        wrap.appendChild(mkEl('label', { htmlFor: id, className: 'form-label small mb-0', textContent: label }));
+                        const input = mkEl('input', {
+                            type: 'number', id: id, className: 'form-control form-control-sm',
+                            min: '1', step: '1', style: 'width:70px'
+                        });
+                        wrap.appendChild(input);
+                        gridRow.appendChild(wrap);
+                        return input;
+                    };
+                    const colsInput = mkCountField('coach-arrange-cols', 'In a row');
+                    const rowsInput = mkCountField('coach-arrange-rows', 'In a column');
+
+                    // Seed: the numbers used last, else a squarish layout for the coins there are.
+                    const last = Coach.state.arrangeGrid;
+                    if (last) {
+                        colsInput.value = last.cols;
+                        rowsInput.value = last.rows;
+                    } else {
+                        const seedN = Math.max(1, coinCount());
+                        colsInput.value = Math.ceil(Math.sqrt(seedN));
+                        rowsInput.value = Math.ceil(seedN / Math.ceil(Math.sqrt(seedN)));
+                    }
+
+                    const applyGrid = () => {
+                        // Only tidy what is not a whole number of at least 1.
+                        const cols = wholeOf(colsInput) || 1, rows = wholeOf(rowsInput) || 1;
+                        colsInput.value = cols;
+                        rowsInput.value = rows;
+                        const done = Coach.arrange('custom', { cols: cols, rows: rows });
+                        nudge.style.display = done ? 'none' : '';
+                        gridNote.style.display = 'none';
+                        if (!done) return;
+                        const res = Coach.arrangeResult || {};
+                        Coach.state.arrangeGrid = { cols: cols, rows: rows };
+                        const notes = [];
+                        if (res.left) {
+                            const total = coinCount();
+                            notes.push(cols + ' × ' + rows + ' has room for ' + (total - res.left) + ' of your ' + total + ' coins. '
+                                + (res.left === 1 ? 'The other one is' : 'The other ' + res.left + ' are') + ' placed above the holder.');
+                        }
+                        if (res.fits === false) {
+                            notes.push('This layout is too big for the holder. Put fewer coins in a row or in a column, or make the holder bigger in step 2.');
+                        }
+                        if (res.moved) {
+                            notes.push(res.moved + (res.moved === 1 ? ' coin would sit on a fixture and is' : ' coins would sit on a fixture and are') + ' placed above the holder.');
+                        }
+                        if (notes.length) {
+                            gridNote.textContent = notes.join(' ');
+                            gridNote.style.display = '';
+                        }
+                        // Coins outside the holder can reach past the visible area.
+                        if (res.fits === false || res.left || res.moved) Coach.fitIfNeeded();
+                    };
+
+                    const gridBtn = mkEl('button', {
+                        type: 'button',
+                        className: 'btn btn-sm btn-outline-light',
+                        innerHTML: '<i class="fas fa-border-all me-1"></i>Arrange'
+                    });
+                    gridBtn.addEventListener('click', applyGrid);
+                    [colsInput, rowsInput].forEach(input => input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') { e.preventDefault(); applyGrid(); }
+                    }));
+                    gridRow.appendChild(gridBtn);
+                    gridCard.appendChild(gridRow);
+                    gridCard.appendChild(gridNote);
                 }
             },
             {

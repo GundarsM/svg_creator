@@ -14,7 +14,7 @@ The tool lets users compose a design from coins, country outlines, shapes, text,
 2. **Choose the holder** — Rectangle, Circular, a Country outline, or an uploaded SVG, plus size
 3. **Pick the material** — wood finish or plastic colour
 4. **Add coins** — currency, denominations, and quantities at real-world diameters
-5. **Arrange** — tidy coins into a grid / circle / rows *inside the holder shape*
+5. **Arrange** — tidy coins into a grid / circle / rows *inside the holder shape*, or type your own number of coins in a row and in a column
 6. **Personalize** — engraving text, a country outline or your own uploaded SVG shape, shapes, or an uploaded logo (optional)
 7. **Review & request** — plain-language summary, then Download SVG or Request a Quote (pre-filled)
 
@@ -84,7 +84,12 @@ To deploy the **guided builder**, paste the full contents of `builder.js` into t
 
 Loaded from **Google Fonts** (display in UI) and **jsDelivr / Fontsource** (WOFF files fetched at export time so text is embedded as paths in the SVG):
 
-Anton, Cormorant Garamond, EB Garamond, Inconsolata, Josefin Sans, Lora, Nunito, Open Sans, Patrick Hand, PT Sans, Roboto. Roboto and Josefin Sans are also fetched in their bold (700) cut, because coin labels and template captions are drawn bold.
+- Sans serif: Roboto, Open Sans, PT Sans, Nunito, Varela Round, Josefin Sans, Poppins, Inconsolata
+- Serif: Lora, EB Garamond, Cormorant Garamond, Marcellus, Prata, Cinzel
+- Cursive and handwriting: Allura, Parisienne, Euphoria Script, Niconne, Sacramento, Satisfy, Courgette, Yellowtail, Patrick Hand
+- Display: Anton, Bebas Neue, Yeseva One, Poiret One
+
+Roboto and Josefin Sans are also fetched in their bold (700) cut, because coin labels and template captions are drawn bold.
 
 ### Quote Request / Email
 

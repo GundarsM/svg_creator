@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design tool: where the tools live</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    :root {
+        --green: #344734;
+        --panel: #dbdbdb;
+        --ink: #23291f;
+        --soft: #5d6658;
+        --line: #d9dcd3;
+        --page: #f5f5f0;
+        --yellow: #ffc107;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    header.top { padding: 34px 0 10px; }
+    header.top h1 { font: 600 30px/1.2 Georgia, "Times New Roman", serif; margin: 0 0 10px; }
+    header.top p { margin: 0 0 8px; max-width: 78ch; color: var(--soft); }
+    header.top p strong { color: var(--ink); }
+
+    /* selection switcher */
+    .switch {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--green); color: #fff;
+        box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    }
+    .switch .wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+    .switch .lbl { font-size: 13px; opacity: .9; margin-right: 4px; }
+    .switch button {
+        font: inherit; font-size: 13px; cursor: pointer;
+        border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff;
+        border-radius: 999px; padding: 4px 13px;
+    }
+    .switch button:hover { background: rgba(255,255,255,.12); }
+    .switch button.on { background: var(--yellow); border-color: var(--yellow); color: #222; font-weight: 600; }
+    .switch .legend { margin-left: auto; font-size: 12px; opacity: .9; display: flex; align-items: center; gap: 6px; }
+    .ring { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px var(--yellow); }
+
+    /* option cards */
+    section.opt {
+        background: #fff; border: 1px solid var(--line); border-radius: 14px;
+        padding: 22px; margin: 22px 0;
+    }
+    .opt-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+    .tag {
+        font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700;
+        background: var(--green); color: #fff; border-radius: 4px; padding: 3px 8px;
+    }
+    .tag.now { background: #8a8f84; }
+    .tag.pick { background: #b07a00; }
+    .opt-head h2 { font: 600 22px/1.25 Georgia, "Times New Roman", serif; margin: 0; }
+    .lead { margin: 4px 0 14px; color: var(--soft); max-width: 80ch; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+    @media (max-width: 980px) { .cols { grid-template-columns: 1fr; } }
+    .mockwrap { overflow-x: auto; }
+    .notes h3 { font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--soft); margin: 14px 0 4px; }
+    .notes h3:first-child { margin-top: 0; }
+    .notes ul { margin: 0; padding-left: 18px; }
+    .notes li { margin-bottom: 4px; }
+    .effort { display: inline-block; font-weight: 600; border-radius: 4px; padding: 1px 8px; background: #eef1e8; }
+
+    .where { margin-top: 10px; font-size: 13px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+    .where b { font-weight: 600; }
+    .pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; margin-right: 6px; font-weight: 600; }
+    .pill.ready { background: #d8ecd8; color: #1f5a2a; }
+    .pill.grey  { background: #e7e7e7; color: #555; }
+    .pill.gone  { background: #f6d9d9; color: #8a1f1f; }
+
+    /* ── the mock tool ───────────────────────────────────────── */
+    .app {
+        min-width: 600px;
+        background: var(--green); border-radius: 10px; padding: 10px;
+        display: grid; grid-template-columns: minmax(0, 1fr) 214px; gap: 8px; align-items: start;
+        font: 11px/1.35 Georgia, "Times New Roman", serif; color: #333;
+    }
+    .bar {
+        background: var(--panel); border-radius: 8px 8px 0 0; padding: 5px 8px;
+        display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+    }
+    .bar.two { border-radius: 0; border-top: 1px solid #c2c2c2; background: #e6e6e6; padding: 6px 8px; position: relative; }
+    .ib {
+        width: 27px; height: 22px; border: 1px solid #6c757d; background: #fff; border-radius: 4px;
+        display: inline-grid; place-items: center; color: #555; font-size: 11px;
+    }
+    .sep { width: 1px; height: 20px; background: #aaa; margin: 0 4px; }
+    .bar.two { gap: 3px; }
+    .bar.two .tb { min-width: 0; padding: 3px 3px; }
+    .bar.two .sep { margin: 0 2px; }
+    .anchor { position: relative; display: inline-flex; }
+    .barlbl { font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: #666; margin-right: 4px; }
+    .cv-wrap { background: var(--panel); border-radius: 0 0 8px 8px; padding: 10px; }
+    .cv { position: relative; background: #fff; border: 2px solid #333; height: 270px; overflow: hidden; }
+    .cvhint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #9a9a9a; font-size: 11px; }
+
+    .o { position: absolute; }
+    .holder { left: 8%; top: 17%; width: 64%; height: 62%; background: #f1e0c8; border: 1px solid #5c3316; border-radius: 6px; }
+    .coin { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 1px solid #5c3316; display: grid; place-items: center; font: bold 9px Arial, sans-serif; top: 29%; }
+    .c1 { left: 15%; } .c2 { left: 30%; } .c3 { left: 45%; }
+    .grpbox { left: calc(15% - 4px); top: calc(29% - 4px); width: calc(15% + 52px); height: 52px; }
+    .txt { left: 17%; top: 60%; font: bold 15px Georgia, serif; color: #5c3316; padding: 1px 3px; }
+    .img { left: 78%; top: 31%; width: 58px; height: 48px; background: #cfd6dc; border: 1px solid #98a4ad; display: grid; place-items: center; color: #6f7c86; font-size: 18px; }
+    .sel { outline: 1.5px solid #2f7de1; outline-offset: 2px; box-shadow: 0 0 0 5px rgba(47,125,225,.14); }
+
+    /* tool buttons (icon + word) */
+    .tb {
+        display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        min-width: 45px; padding: 3px 5px; border: 1px solid #6c757d; border-radius: 4px; background: #fff;
+        font: 9.5px/1.15 Georgia, serif; color: #333; cursor: default; white-space: nowrap;
+    }
+    .tb i { font-size: 12px; color: #344734; }
+    .tb.off { opacity: .4; border-style: dashed; }
+    .tb.key { box-shadow: 0 0 0 2px var(--yellow); }
+    .tb.danger i { color: #c0392b; }
+    .tb.click { cursor: pointer; }
+
+    .menu {
+        position: absolute; z-index: 5; background: #fff; border: 1px solid #b9b9b9; border-radius: 6px;
+        box-shadow: 0 6px 16px rgba(0,0,0,.2); padding: 7px 8px; width: 214px;
+    }
+    .menu .mh { font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: #777; margin: 4px 0 2px; }
+    .menu .mh:first-child { margin-top: 0; }
+    .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+    .chipb { border: 1px solid #6c757d; border-radius: 3px; background: #fff; text-align: center; padding: 2px 0; font-size: 9.5px; }
+
+    .floatbar {
+        position: absolute; z-index: 4; display: flex; gap: 3px; padding: 4px;
+        background: #fff; border-radius: 7px; box-shadow: 0 3px 12px rgba(0,0,0,.28); border: 1px solid #c9c9c9;
+    }
+    .floatbar::after {
+        content: ""; position: absolute; left: 22px; bottom: -6px; width: 10px; height: 10px; background: #fff;
+        border-right: 1px solid #c9c9c9; border-bottom: 1px solid #c9c9c9; transform: rotate(45deg);
+    }
+    .floatbar.right::after { left: auto; right: 22px; }
+
+    /* right panel */
+    .panel { background: var(--panel); border-radius: 8px; padding: 8px 9px; }
+    .panel h4 { font: 600 13px/1.2 Georgia, serif; margin: 2px 0 5px; display: flex; align-items: center; gap: 6px; }
+    .panel h4.mt { margin-top: 10px; }
+    .chip { font: 600 9.5px/1 system-ui, sans-serif; background: var(--green); color: #fff; border-radius: 999px; padding: 3px 7px; }
+    .muted { color: #6c757d; margin: 0 0 4px; }
+    .cg { background: #fff; border-radius: 6px; padding: 3px 5px 4px; margin-bottom: 3px; }
+    .cg label { display: block; font-weight: bold; font-size: 9.5px; }
+    .inp { border: 1px solid #dee2e6; border-radius: 3px; padding: 1px 5px; font-size: 10.5px; background: #fff; min-height: 17px; }
+    .row2 { display: flex; gap: 6px; }
+    .row2 > div { flex: 1; min-width: 0; }
+    .pbtn { border-radius: 4px; padding: 3px 4px; text-align: center; font-size: 10.5px; margin-top: 3px; border: 1px solid; }
+    .pbtn.green { background: #198754; color: #fff; border-color: #198754; }
+    .pbtn.red { background: #dc3545; color: #fff; border-color: #dc3545; }
+    .pbtn.blue { background: #0d6efd; color: #fff; border-color: #0d6efd; }
+    .pbtn.yellow { background: var(--yellow); color: #333; border-color: #e0a800; font-weight: bold; }
+    .pbtn.ghost { background: #fff; color: #555; border-color: #6c757d; }
+    .pbtn.key { box-shadow: 0 0 0 2px var(--yellow); }
+    .pbtn.off { opacity: .4; }
+    .brow { display: flex; gap: 4px; }
+    .brow > .pbtn { flex: 1; }
+    .icons { display: flex; gap: 4px; margin-bottom: 3px; }
+    .icons > span { flex: 1; border: 1px solid #6c757d; border-radius: 3px; background: #fff; text-align: center; padding: 2px 0; color: #555; font-size: 10px; }
+    .blk { background: #fff; border-radius: 6px; padding: 5px 6px 6px; margin-bottom: 5px; }
+    .blk-h { font: 700 9.5px/1 system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: #4b5a45; margin-bottom: 5px; display: flex; justify-content: space-between; }
+    .blk.off .blk-h { color: #a5a5a5; margin-bottom: 0; }
+    .blk .cg { background: #f4f4f1; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .grid3 .tb { min-width: 0; }
+    .tiny { font-size: 9.5px; color: #6c757d; margin: 5px 0 0; }
+
+    /* summary */
+    table.cmp { border-collapse: collapse; width: 100%; font-size: 14px; }
+    table.cmp th, table.cmp td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+    table.cmp th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+    table.cmp td:first-child { font-weight: 600; white-space: nowrap; }
+    .tablewrap { overflow-x: auto; }
+    .yes { color: #1f6a2e; font-weight: 600; } .no { color: #9a2323; font-weight: 600; } .mid { color: #8a6500; font-weight: 600; }
+    footer { color: var(--soft); font-size: 13px; padding: 6px 0 40px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+    <header class="top">
+        <h1>Design tool: where the tools live</h1>
+        <p><strong>The problem.</strong> Crop, Group and the alignment buttons are only in the right-hand panel while the matching kind of item is selected, and each one turns up in a different part of a long panel. With anything else selected they are not on screen at all.</p>
+        <p><strong>Three ways to fix it</strong> are mocked up below, next to how it works today. Use the green strip to pretend something is selected and watch all four react. These are pictures only; nothing is wired to the real tool. The right-hand panel is the same in the editor and in the guided builder, so each option applies to both.</p>
+    </header>
+</div>
+
+<div class="switch">
+    <div class="wrap">
+        <span class="lbl">Pretend this is selected:</span>
+        <span id="selbtns"></span>
+        <span class="legend"><span class="ring"></span> Crop and Group, the two tools you named</span>
+    </div>
+</div>
+
+<div class="wrap">
+    <main id="options"></main>
+
+    <section class="opt">
+        <div class="opt-head"><h2>Side by side</h2></div>
+        <div class="tablewrap">
+        <table class="cmp">
+            <thead><tr><th></th><th>Today</th><th>A. Fixed blocks in the panel</th><th>B. Bar above the canvas</th><th>C. Tools float at the item</th></tr></thead>
+            <tbody>
+                <tr><td>Crop and Group on screen before you select</td><td class="no">No</td><td class="yes">Yes, greyed</td><td class="yes">Yes, greyed</td><td class="no">No</td></tr>
+                <tr><td>Each tool always in the same place</td><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="mid">Follows the item</td></tr>
+                <tr><td>Reachable without scrolling the panel</td><td class="no">Not always</td><td class="yes">Yes, top of panel</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><td>Length of the right panel</td><td>Long</td><td class="mid">Longer</td><td class="yes">Shorter</td><td class="yes">Shorter</td></tr>
+                <tr><td>Can cover the design</td><td class="yes">No</td><td class="yes">No</td><td class="yes">No</td><td class="mid">Sometimes</td></tr>
+                <tr><td>Size of the change</td><td>None</td><td class="yes">Small</td><td class="mid">Medium</td><td class="no">Large</td></tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="opt">
+        <div class="opt-head"><span class="tag pick">Recommendation</span><h2>B, with the "grey it, do not hide it" rule</h2></div>
+        <p class="lead">The bar above the canvas gives every tool one fixed spot that never scrolls and sits next to undo and zoom, which you already use. It also shortens the panel, because the panel is left with values only.</p>
+        <div class="cols">
+            <div class="notes">
+                <h3>If you want the smallest step first</h3>
+                <ul>
+                    <li>Option A solves the "I cannot find it" part with the least change. It can be done first and B later, since both use the same enable and disable logic.</li>
+                    <li>Option C is the nicest to use once it works, and can be added on top of B later. On its own it does not show that a tool exists until the right item is selected.</li>
+                </ul>
+            </div>
+            <div class="notes">
+                <h3>Small fixes that help with any option</h3>
+                <ul>
+                    <li>Say what is selected in the panel heading, for example "Selected item: image".</li>
+                    <li>Put a word under each alignment icon. Today the twelve buttons are icons with a tooltip only.</li>
+                    <li>Keep Delete and Make a copy easy to hit: they are the most used actions.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <footer>Mock-ups for discussion. The left column of the tool is left out because none of the options change it.</footer>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    var SELS = [
+        ['none', 'Nothing'], ['shape', 'A shape'], ['text', 'A text'],
+        ['image', 'An image'], ['multi', 'Two or more items'], ['group', 'A group']
+    ];
+    var NAMES = { none: 'nothing', shape: 'shape', text: 'text', image: 'image', multi: '2 items', group: 'group' };
+    var sel = 'image';
+    var alignOpen = false;
+
+    var any = function (s) { return s !== 'none'; };
+    var TOOLS = {
+        copy:    { l: 'Copy',       i: 'fa-copy',              ok: any, why: 'Select an item first' },
+        del:     { l: 'Delete',     i: 'fa-trash',             ok: any, why: 'Select an item first', cls: 'danger' },
+        flipH:   { l: 'Flip H',     i: 'fa-arrows-left-right', ok: any, why: 'Select an item first' },
+        flipV:   { l: 'Flip V',     i: 'fa-arrows-up-down',    ok: any, why: 'Select an item first' },
+        rot:     { l: 'Turn 90°',   i: 'fa-rotate-right',      ok: any, why: 'Select an item first' },
+        crop:    { l: 'Crop',       i: 'fa-crop-simple',       ok: function (s) { return s === 'image'; }, why: 'Select an image to crop it', key: true },
+        uncrop:  { l: 'Reset crop', i: 'fa-expand',            ok: function (s) { return s === 'image'; }, why: 'Select a cropped image' },
+        group:   { l: 'Group',      i: 'fa-object-group',      ok: function (s) { return s === 'multi'; }, why: 'Select two or more items to group them', key: true },
+        ungroup: { l: 'Ungroup',    i: 'fa-object-ungroup',    ok: function (s) { return s === 'group'; }, why: 'Select a group to split it' },
+        align:   { l: 'Align',      i: 'fa-align-left',        ok: function (s) { return s === 'multi'; }, why: 'Select two or more items to line them up' }
+    };
+
+    function tool(id, opts) {
+        var t = TOOLS[id], ok = t.ok(sel), o = opts || {};
+        var cls = 'tb' + (ok ? '' : ' off') + (t.key ? ' key' : '') + (t.cls ? ' ' + t.cls : '') + (o.click && ok ? ' click' : '');
+        return '<span class="' + cls + '" title="' + (ok ? t.l : t.why) + '"' + (o.click && ok ? ' data-act="' + o.click + '"' : '') + '>' +
+               '<i class="fas ' + t.i + '"></i><span>' + t.l + (o.caret ? ' ▾' : '') + '</span></span>';
+    }
+
+    /* ── pieces of the right panel ── */
+    function f(label, value) { return '<div><label>' + label + '</label><div class="inp">' + value + '</div></div>'; }
+    function cg(inner) { return '<div class="cg">' + inner + '</div>'; }
+    function row2(a, b) { return '<div class="cg row2">' + a + (b || '') + '</div>'; }
+
+    function sizeFields(s) {
+        var h = row2(f('X:', '195.00'), f('Y:', '150.00')) + row2(f('Width:', s === 'image' ? '58.00' : '200.00'), f('Height:', s === 'image' ? '48.00' : '100.00'));
+        if (s !== 'multi') h += '<div class="pbtn yellow">🔒 Keep proportions</div><div style="height:3px"></div>';
+        h += row2(s === 'shape' ? f('Corner rounding:', '3.00') : '', f('Rotation:', '0'));
+        return h;
+    }
+    function lookFields(s) {
+        var h = '';
+        if (s === 'shape') h += cg(f('Material:', 'Birch Plywood ▾'));
+        h += row2(f('Colour:', '■ White ▾'), f('Border:', '■ 0.1'));
+        return h;
+    }
+    function textFields() {
+        return cg(f('Font:', 'Roboto ▾') + f('Font Size:', '24') + f('Text:', 'Anna 2026') +
+            '<label>Capitalisation:</label><div class="icons"><span>Aa</span><span>aa</span><span>Aa Aa</span><span>AA</span></div>' +
+            '<label>Letter spacing:</label><div class="inp">──●────────  0</div>');
+    }
+    function finishUp() {
+        return '<h4 class="mt">Finish up</h4><div class="pbtn blue">Request a quote</div><div class="pbtn green">Download your design</div><p class="tiny">…and the other finish buttons</p>';
+    }
+    function alignIcons() {
+        var r = function (n, icon) { var h = '<div class="icons">'; for (var i = 0; i < n; i++) h += '<span><i class="fas ' + icon + '"></i></span>'; return h + '</div>'; };
+        return '<div class="cg"><label>Alignment:</label>' + r(3, 'fa-align-left') + r(3, 'fa-grip-lines') + r(2, 'fa-arrows-left-right-to-line') + r(4, 'fa-circle-notch') + '</div>';
+    }
+    function alignWords() {
+        var grp = function (title, words) {
+            return '<div class="mh">' + title + '</div><div class="chips">' + words.map(function (w) { return '<span class="chipb">' + w + '</span>'; }).join('') + '</div>';
+        };
+        return grp('Line up', ['Left', 'Centre', 'Right', 'Top', 'Middle', 'Bottom']) +
+               grp('Space out evenly', ['Across', 'Down']) +
+               grp('On a circle', ['Snap', 'Even angles', 'Even gaps', 'Arc']);
+    }
+
+    /* ── panels ── */
+    function panelToday(s) {
+        var h = '<h4>Selected item</h4>';
+        if (s === 'none') {
+            h += '<p class="muted">Click an item on the canvas to edit it</p>';
+        } else {
+            if (s === 'multi') h += alignIcons();
+            if (s === 'multi' || s === 'group') {
+                h += '<div class="cg"><label>Group:</label><div class="brow">' +
+                     '<div class="pbtn ghost key' + (s === 'multi' ? '' : ' off') + '">Group</div>' +
+                     '<div class="pbtn ghost' + (s === 'group' ? '' : ' off') + '">Ungroup</div></div></div>';
+            }
+            h += sizeFields(s) + lookFields(s);
+            if (s === 'text') h += textFields();
+            h += '<div class="pbtn green">Make a copy</div>' +
+                 '<div class="brow"><div class="pbtn ghost">Flip H</div><div class="pbtn ghost">Flip V</div><div class="pbtn ghost">90°</div></div>';
+            if (s === 'image') h += '<div class="brow"><div class="pbtn ghost key">Crop image</div><div class="pbtn ghost">Reset</div></div>';
+            h += '<div class="pbtn red">Delete (Del)</div>';
+        }
+        return h + finishUp();
+    }
+
+    function valueBlocks(s) {
+        if (s === 'none') {
+            return '<div class="blk off"><div class="blk-h">Size and position</div></div>' +
+                   '<div class="blk off"><div class="blk-h">Look</div></div>' +
+                   '<div class="blk off"><div class="blk-h">Text</div></div>';
+        }
+        var h = '<div class="blk"><div class="blk-h">Size and position <span>▾</span></div>' + sizeFields(s) + '</div>' +
+                '<div class="blk"><div class="blk-h">Look <span>▾</span></div>' + lookFields(s) + '</div>';
+        h += (s === 'text')
+            ? '<div class="blk"><div class="blk-h">Text <span>▾</span></div>' + textFields() + '</div>'
+            : '<div class="blk off"><div class="blk-h">Text</div></div>';
+        return h;
+    }
+    function heading(s) { return '<h4>Selected item <span class="chip">' + NAMES[s] + '</span></h4>'; }
+
+    function panelA(s) {
+        var h = heading(s) + '<div class="blk"><div class="blk-h">Tools</div><div class="grid3">' +
+            ['copy', 'del', 'rot', 'flipH', 'flipV', 'align', 'group', 'ungroup', 'crop', 'uncrop'].map(function (id) { return tool(id); }).join('') + '</div>';
+        if (s === 'multi') h += '<div class="menu" style="position:static;width:auto;box-shadow:none;margin-top:6px;">' + alignWords() + '</div>';
+        h += '<p class="tiny">' + (s === 'none' ? 'Click an item on the canvas. A greyed tool says what it needs when you point at it.' : 'A greyed tool says what it needs when you point at it.') + '</p></div>';
+        return h + valueBlocks(s) + finishUp();
+    }
+    function panelValuesOnly(s) {
+        var h = heading(s);
+        if (s === 'none') h += '<p class="muted">Click an item on the canvas to edit it</p>';
+        return h + valueBlocks(s) + finishUp();
+    }
+
+    /* ── canvas ── */
+    function objects(s) {
+        var map = { shape: ['holder'], text: ['txt'], image: ['img'], multi: ['c1', 'c2'], group: ['grp'] };
+        var on = function (k) { return (map[s] || []).indexOf(k) !== -1 ? ' sel' : ''; };
+        return '<div class="o holder' + on('holder') + '"></div>' +
+               '<div class="o grpbox' + on('grp') + '"></div>' +
+               '<div class="o coin c1' + on('c1') + '">1 €</div><div class="o coin c2' + on('c2') + '">2 €</div><div class="o coin c3">50c</div>' +
+               '<div class="o txt' + on('txt') + '">Anna 2026</div>' +
+               '<div class="o img' + on('img') + '"><i class="fas fa-image"></i></div>';
+    }
+    function baseBar() {
+        var b = function (i) { return '<span class="ib"><i class="fas ' + i + '"></i></span>'; };
+        return b('fa-rotate-left') + b('fa-rotate-right') + '<span class="sep"></span>' + b('fa-magnifying-glass-plus') + b('fa-magnifying-glass-minus') + b('fa-compress') + '<span class="sep"></span>' + b('fa-gear');
+    }
+    function floatBar(s) {
+        var sets = {
+            shape: ['copy', 'flipH', 'flipV', 'rot', 'del'],
+            text:  ['copy', 'rot', 'del'],
+            image: ['crop', 'uncrop', 'copy', 'flipH', 'del'],
+            multi: ['group', 'align', 'copy', 'del'],
+            group: ['ungroup', 'copy', 'flipH', 'del']
+        };
+        var pos = {
+            shape: 'left:22%;top:4px;', text: 'left:13%;top:118px;', image: 'right:2%;top:38px;',
+            multi: 'left:11%;top:30px;', group: 'left:11%;top:30px;'
+        };
+        if (!sets[s]) return '';
+        return '<div class="floatbar' + (s === 'image' ? ' right' : '') + '" style="' + pos[s] + '">' +
+            sets[s].map(function (id) { return tool(id, id === 'align' ? { caret: true } : null); }).join('') + '</div>';
+    }
+    function canvasCol(opt, s) {
+        var h = '<div><div class="bar">' + baseBar() + '</div>';
+        if (opt === 'B') {
+            h += '<div class="bar two">' +
+                tool('copy') + tool('del') + '<span class="sep"></span>' +
+                tool('flipH') + tool('flipV') + tool('rot') + '<span class="sep"></span>' +
+                tool('group') + tool('ungroup') + '<span class="anchor">' + tool('align', { caret: true, click: 'align' }) + (s === 'multi' && alignOpen ? '<div class="menu" style="right:0;top:calc(100% + 4px);">' + alignWords() + '</div>' : '') + '</span><span class="sep"></span>' +
+                tool('crop') + tool('uncrop') +
+                '</div>';
+        }
+        h += '<div class="cv-wrap"><div class="cv">' + objects(s) + (opt === 'C' ? floatBar(s) : '');
+        if (opt === 'C' && s === 'none') h += '<div class="cvhint">Click an item. Its tools appear next to it.</div>';
+        if (opt === 'B' && s === 'multi' && !alignOpen) h += '<div class="cvhint">Click "Align" in the bar to open its menu.</div>';
+        return h + '</div></div></div>';
+    }
+
+    /* ── "where is it right now" ── */
+    function pill(kind, text) { return '<span class="pill ' + kind + '">' + { ready: 'Ready', grey: 'Greyed', gone: 'Not on screen' }[kind] + '</span>' + text; }
+    function where(opt, s) {
+        var crop, group;
+        if (opt === 'today') {
+            crop = s === 'image' ? pill('ready', 'low in the panel, between the Flip row and Delete') : pill('gone', 'appears only while an image is selected');
+            group = s === 'multi' ? pill('ready', 'near the top of the panel, under twelve alignment icons')
+                  : s === 'group' ? pill('grey', 'top of the panel, only Ungroup works')
+                  : pill('gone', 'appears only while two or more items are selected');
+        } else if (opt === 'A') {
+            crop = pill(s === 'image' ? 'ready' : 'grey', 'Tools block, top of the panel');
+            group = pill(s === 'multi' ? 'ready' : 'grey', 'Tools block, top of the panel');
+        } else if (opt === 'B') {
+            crop = pill(s === 'image' ? 'ready' : 'grey', 'bar above the canvas, right end');
+            group = pill(s === 'multi' ? 'ready' : 'grey', 'bar above the canvas, middle');
+        } else {
+            crop = s === 'image' ? pill('ready', 'first button on the bar above the image') : pill('gone', 'appears only while an image is selected');
+            group = s === 'multi' ? pill('ready', 'first button on the bar above the items')
+                  : s === 'group' ? pill('ready', 'as Ungroup, first button on the floating bar')
+                  : pill('gone', 'appears only while two or more items are selected');
+        }
+        return '<div class="where"><b>Crop</b><span>' + crop + '</span><b>Group</b><span>' + group + '</span></div>';
+    }
+
+    var OPTIONS = [
+        { id: 'today', tag: 'Today', tagCls: 'now', title: 'Tools come and go with the selection',
+          lead: 'Everything lives in one long right-hand panel. Buttons that do something are mixed in with fields you type into, and three sets of tools only exist for certain selections.',
+          notes: [
+            ['What goes wrong', [
+                'Crop is in the panel only while an image is selected, low down between the Flip row and Delete.',
+                'Group and the alignment buttons exist only while two or more items are selected. They are then inserted at the top and push everything else down.',
+                'With nothing selected none of them are on screen, so nothing tells you they exist.',
+                'With a text selected the font fields push Make a copy, Flip and Delete further down.'
+            ]]
+          ], panel: panelToday },
+        { id: 'A', tag: 'Option A', title: 'One panel, fixed blocks, nothing hidden',
+          lead: 'Keep the single right-hand panel, but give it a Tools block at the top that always holds every tool. Tools that do not apply are greyed and say what they need.',
+          notes: [
+            ['What changes', [
+                'A Tools block at the top of the panel, each tool with an icon and a word.',
+                'A tool that does not apply is greyed. Pointing at it says what to select.',
+                'Below it the fields sit in fixed blocks: Size and position, Look, Text. The blocks can be folded.',
+                'Alignment opens inside the Tools block with words on the buttons.'
+            ]],
+            ['Good', ['Smallest change of the three.', 'Crop and Group are always in the same spot, whatever is selected.', 'You can see that they exist before you need them.']],
+            ['Weak', ['The panel gets longer, so the fields need more scrolling on a small screen.', 'The tools are still in the side panel, away from the item you are working on.']],
+            ['Size of the change', ['<span class="effort">Small</span> Re-order the panel and switch three show and hide functions to enable and disable, in both files.']]
+          ], panel: panelA },
+        { id: 'B', tag: 'Option B', title: 'A tool bar above the canvas',
+          lead: 'Everything that acts on the selection moves into a second row of the bar above the canvas. The right-hand panel keeps only the values you type or pick.',
+          notes: [
+            ['What changes', [
+                'A second row under undo and zoom holds Copy, Delete, Flip, Turn, Group, Ungroup, Align, Crop and Reset crop.',
+                'Tools that do not apply are greyed and say what they need.',
+                'Align opens a small menu with words on the buttons. Pick "Two or more items" above and click Align to see it.',
+                'The panel drops its buttons and keeps Size and position, Look and Text.'
+            ]],
+            ['Good', ['One fixed row that never scrolls, next to buttons you already use.', 'A clear split: the bar does things, the panel changes values.', 'The panel gets shorter.']],
+            ['Weak', ['In a narrow window the row wraps onto two lines.', 'Make a copy and Delete lose their large coloured buttons, unless they stay in the panel as well.']],
+            ['Size of the change', ['<span class="effort">Medium</span> Move the buttons, add the greyed states and the Align menu, and check the bar at Squarespace page widths, in both files.']]
+          ], panel: panelValuesOnly },
+        { id: 'C', tag: 'Option C', title: 'Tools float next to the selected item',
+          lead: 'A small bar appears above whatever is selected and holds only the tools that apply to it. The right-hand panel keeps only values.',
+          notes: [
+            ['What changes', [
+                'Select an image and Crop is the first button above it. Select two items and Group is the first button above them.',
+                'The bar holds four or five tools at most, each with an icon and a word.',
+                'The panel is the same values-only panel as in option B.'
+            ]],
+            ['Good', ['The tool is where you are already looking.', 'No greyed buttons and nothing to hunt for once an item is selected.']],
+            ['Weak', [
+                'Nothing shows until the right item is selected, so it does not teach that a tool exists.',
+                'The bar can cover part of the design. Select "A text" above to see it sit over the coins.',
+                'It has to follow the item while it moves, zooms or sits at the canvas edge, and it is the hardest of the three on a touch screen.'
+            ]],
+            ['Size of the change', ['<span class="effort">Large</span> New positioning code that has to stay correct under zoom, pan and rotation, in both files.']]
+          ], panel: panelValuesOnly }
+    ];
+
+    function render() {
+        document.getElementById('selbtns').innerHTML = SELS.map(function (p) {
+            return '<button type="button" data-sel="' + p[0] + '"' + (p[0] === sel ? ' class="on"' : '') + '>' + p[1] + '</button>';
+        }).join(' ');
+        document.getElementById('options').innerHTML = OPTIONS.map(function (o) {
+            var notes = o.notes.map(function (n) {
+                return '<h3>' + n[0] + '</h3><ul>' + n[1].map(function (li) { return '<li>' + li + '</li>'; }).join('') + '</ul>';
+            }).join('');
+            return '<section class="opt"><div class="opt-head"><span class="tag ' + (o.tagCls || '') + '">' + o.tag + '</span><h2>' + o.title + '</h2></div>' +
+                '<p class="lead">' + o.lead + '</p><div class="cols"><div><div class="mockwrap"><div class="app">' +
+                canvasCol(o.id, sel) + '<div class="panel">' + o.panel(sel) + '</div></div></div>' + where(o.id, sel) + '</div>' +
+                '<div class="notes">' + notes + '</div></div></section>';
+        }).join('');
+    }
+
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-sel]');
+        if (b) { sel = b.getAttribute('data-sel'); alignOpen = false; render(); return; }
+        if (e.target.closest('[data-act="align"]')) { alignOpen = !alignOpen; render(); }
+    });
+    render();
+})();
+</script>
+</body>
+</html>
