@@ -5980,6 +5980,13 @@
 
             // Export SVG with text converted to paths
             async function exportSVG() {
+                // One export at a time. Preparing the file can take a moment (fonts,
+                // images), and a second click would save the design twice.
+                if (exportSVG.busy) return;
+                exportSVG.busy = true;
+                const exportBtn = document.getElementById('downloadBtn');
+                const exportBtnLabel = exportBtn ? exportBtn.innerHTML : '';
+                if (exportBtn) exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing your design...';
                 try {
                     // Check if canvas exists
                     if (!canvas) {
@@ -6004,58 +6011,29 @@
 
                     const fileName = 'design_' + Date.now() + '.svg';
                     
-                    // Open SVG in new window with download interface
-                    const newWindow = window.open('', '_blank');
-                    
-                    if (newWindow) {
-                        // Build HTML content as string
-                        const htmlContent = '<!DOCTYPE html><html><head><title>' + fileName + '</title>' +
-                            '<style>' +
-                            'body { margin: 0; padding: 20px; font-family: Arial, sans-serif; background: #f5f5f5; }' +
-                            '.instructions { background: #344734; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; text-align: center; }' +
-                            '.instructions h2 { margin-top: 0; }' +
-                            '.instructions button { background: white; color: #344734; border: none; padding: 12px 24px; font-size: 16px; border-radius: 5px; cursor: pointer; margin: 10px; font-weight: bold; }' +
-                            '.instructions button:hover { background: #e0e0e0; }' +
-                            '.svg-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }' +
-                            'svg { max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #ddd; }' +
-                            '</style></head><body>' +
-                            '<div class="instructions">' +
-                            '<h2>📥 Your Design is Ready!</h2>' +
-                            '<p><strong>To download this file:</strong></p>' +
-                            '<button id="dlBtn">💾 Click Here to Download</button>' +
-                            '<p style="margin-top: 15px; font-size: 14px;">Or press <strong>Ctrl+S</strong> (Windows) / <strong>Cmd+S</strong> (Mac)</p>' +
-                            '<p style="font-size: 12px; margin-top: 10px;">Filename: ' + fileName + '</p>' +
-                            '</div>' +
-                            '<div class="svg-container">' + svgData + '</div>' +
-                            '</body></html>';
-                        
-                        newWindow.document.write(htmlContent);
-                        newWindow.document.close();
-                        
-                        // Add download function to new window after it's loaded
-                        newWindow.addEventListener('load', function() {
-                            const btn = newWindow.document.getElementById('dlBtn');
-                            if (btn) {
-                                btn.onclick = function() {
-                                    const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-                                    const url = URL.createObjectURL(blob);
-                                    const link = newWindow.document.createElement('a');
-                                    link.href = url;
-                                    link.download = fileName;
-                                    newWindow.document.body.appendChild(link);
-                                    link.click();
-                                    newWindow.document.body.removeChild(link);
-                                    URL.revokeObjectURL(url);
-                                };
-                            }
-                        });
-                    } else {
-                        alert('Please allow popups for this site to download files.\n\nOr use the "Request Quote" button to email your design.');
-                    }
-                    
+                    // Save the file straight from this page, the same way Save project
+                    // and Download preview image do. Until 2026-12-14 this opened a new
+                    // tab that showed the design with a second download button, a
+                    // workaround older than this repository. It cost an extra click and
+                    // was blocked by popup blockers, because the tab opened only after
+                    // the file had been prepared.
+                    const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = fileName;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    // Not at once: some browsers read the file only after the click returns.
+                    setTimeout(function() { URL.revokeObjectURL(url); }, 30000);
+
                 } catch (error) {
                     console.error('Error generating SVG:', error);
                     alert('Error: ' + error.message);
+                } finally {
+                    exportSVG.busy = false;
+                    if (exportBtn) exportBtn.innerHTML = exportBtnLabel;
                 }
             }
             
