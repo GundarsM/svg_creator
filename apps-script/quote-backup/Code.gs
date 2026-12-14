@@ -22,7 +22,7 @@ var SENDER_NAME     = 'HillSpring Quote Backup';
 var SUBJECT_PREFIX  = '[backup] ';
 var DEFAULT_SUBJECT = 'New Design Quote Request - HillSpring Crafts';
 var MAX_PER_HOUR    = 20;                 // whole-endpoint cap (Gmail allows ~100 script e-mails/day)
-var MAX_FILES       = 3;                  // attachments per request (the tools send 1 or 2)
+var MAX_FILES       = 3;                  // attachments per request (the tools send up to 3: preview JPG, SVG, project file)
 var MAX_FILE_BYTES  = 15 * 1024 * 1024;   // per attachment (a project file with a photo reached 7.5 MB)
 var MAX_TOTAL_BYTES = 17 * 1024 * 1024;   // all attachments of one e-mail: Gmail stops at 25 MB after
                                           // encoding, which adds about a third to the file sizes
@@ -37,7 +37,10 @@ function doGet() {
   return json_({
     ok: true,
     service: 'hillspring-quote-backup',
-    emailsLeftToday: MailApp.getRemainingDailyQuota()
+    emailsLeftToday: MailApp.getRemainingDailyQuota(),
+    // The limits of the version that is live, so a redeploy can be checked from the browser.
+    maxFileMb: Math.round(MAX_FILE_BYTES / 1048576),
+    maxTotalMb: Math.round(MAX_TOTAL_BYTES / 1048576)
   });
 }
 

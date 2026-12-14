@@ -45,8 +45,10 @@ The script is [`apps-script/quote-backup/Code.gs`](../apps-script/quote-backup/C
 Open the copied URL in a private/incognito window (so you are not signed in). You should see something like:
 
 ```
-{"ok":true,"service":"hillspring-quote-backup","emailsLeftToday":99}
+{"ok":true,"service":"hillspring-quote-backup","emailsLeftToday":99,"maxFileMb":15,"maxTotalMb":17}
 ```
+
+`maxFileMb` and `maxTotalMb` are the limits of the version that is live. After changing the script, open this URL again: if the numbers did not change, the new version is not live yet (see "Changing the script" below).
 
 If you see a Google sign-in page instead, the deployment's access is not "Anyone". Go back to step 3.
 
@@ -83,7 +85,7 @@ Expected reply: `{"ok":true,"attachments":0,"skipped":0}` and an e-mail in the i
 - **A "[backup]" e-mail means FormSubmit failed for that customer.** One now and then is normal. Several in a row means FormSubmit is having an outage. Nothing to do, the backup has it covered.
 - **Limits.** Gmail allows about 100 script-sent e-mails per day, and the script refuses more than 20 requests per hour so a bot cannot burn the daily quota. The health URL (step 4) shows how many e-mails are left today.
 - **Large designs.** A design with a photo can carry 5 to 10 MB of files. The tools give such a request more time (up to 1 minute for FormSubmit and 3 minutes for the backup) and show the customer a note to keep the page open. Designs over 10 MB skip FormSubmit and always arrive as a "[backup]" e-mail. The script takes up to 15 MB per file and 17 MB per e-mail.
-- **Changing the script.** After editing `Code.gs` in the Apps Script editor: **Deploy → Manage deployments → pencil icon → Version: New version → Deploy**. The URL stays the same. Saving the file alone does not update the live deployment.
+- **Changing the script.** After editing `Code.gs` in the Apps Script editor: **Deploy → Manage deployments → pencil icon → Version: New version → Deploy**. The URL stays the same. Saving the file alone does not update the live deployment, and neither does **Deploy → New deployment**: that makes a second web app with a different URL and leaves the one the tools use on the old version. Check the result with the health URL (step 4).
 - **Changing the settings** (recipient, limits, allowed file types) is done at the top of `Code.gs`. Keep the copy in this repository in sync with what is deployed.
 
 ## Troubleshooting

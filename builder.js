@@ -5838,8 +5838,13 @@
             // coin holder's bounding box plus a 10 mm margin on every side —
             // not the whole sheet. Composited onto white so the JPG has no
             // black bars where the margin runs past the canvas edge.
-            function downloadPreviewImage() {
-                if (!canvas || !canvas.getObjects().length) return;
+            // The same picture is saved by the "Download preview image" button and
+            // attached to every quote request (buildPreviewFile).
+            //
+            // drawPreviewCanvas(done) calls done() once with the finished <canvas>, or
+            // with null when there is nothing to draw.
+            function drawPreviewCanvas(done) {
+                if (!canvas || !canvas.getObjects().length) return done(null);
                 const scale = canvas.scale || 1;
 
                 // The holder: the Coach-tracked one when available, else the
@@ -5872,7 +5877,7 @@
                 const marginPx = 10 * scale;
                 let left = r.left - marginPx, top = r.top - marginPx;
                 let w = r.width + 2 * marginPx, h = r.height + 2 * marginPx;
-                if (!(w > 0) || !(h > 0)) return;
+                if (!(w > 0) || !(h > 0)) return done(null);
 
                 // Fixed 4:3 frame: grow the short side (never crop) so the
                 // holder + margin always fits, kept centred in the frame.
@@ -5905,7 +5910,7 @@
                     if (active && active.type !== 'activeSelection') canvas.setActiveObject(active);
                     canvas.requestRenderAll();
                 }
-                if (!png) return;
+                if (!png) return done(null);
 
                 // PNG → white-backed JPG (margin areas past the sheet edge are
                 // transparent in the PNG and would turn black in a direct JPG).
@@ -5918,16 +5923,59 @@
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, out.width, out.height);
                     ctx.drawImage(img, 0, 0);
-                    const base = (typeof Coach !== 'undefined' && Coach.persist && Coach.persist._fileBase)
-                        ? Coach.persist._fileBase() : 'design';
+                    done(out);
+                };
+                img.onerror = function() { done(null); };
+                img.src = png;
+            }
+
+            function previewFileName() {
+                const base = (typeof Coach !== 'undefined' && Coach.persist && Coach.persist._fileBase)
+                    ? Coach.persist._fileBase() : 'design';
+                return base + '-preview.jpg';
+            }
+
+            function downloadPreviewImage() {
+                drawPreviewCanvas(function(out) {
+                    if (!out) return;
                     const a = document.createElement('a');
                     a.href = out.toDataURL('image/jpeg', 0.92);
-                    a.download = base + '-preview.jpg';
+                    a.download = previewFileName();
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
-                };
-                img.src = png;
+                });
+            }
+
+            // The preview picture as a File, for the quote request. Resolves with null
+            // when there is nothing to draw, when drawing fails or when it takes longer
+            // than 5 s. It never rejects: a missing picture must not hold a quote back.
+            function buildPreviewFile() {
+                return new Promise(function(resolve) {
+                    let settled = false;
+                    const finish = function(file) {
+                        if (settled) return;
+                        settled = true;
+                        resolve(file);
+                    };
+                    setTimeout(function() { finish(null); }, 5000);
+                    try {
+                        drawPreviewCanvas(function(out) {
+                            if (!out) return finish(null);
+                            try {
+                                out.toBlob(function(blob) {
+                                    finish(blob ? new File([blob], previewFileName(), { type: 'image/jpeg' }) : null);
+                                }, 'image/jpeg', 0.92);
+                            } catch (blobError) {
+                                console.warn('Could not encode the preview picture:', blobError);
+                                finish(null);
+                            }
+                        });
+                    } catch (drawError) {
+                        console.warn('Could not draw the preview picture:', drawError);
+                        finish(null);
+                    }
+                });
             }
 
             // Export SVG with text converted to paths
@@ -6242,8 +6290,16 @@
                                 _honey: honeyInput ? honeyInput.value : ''
                             };
 
-                            // Add file if present
                             const files = [];
+
+                            // The preview picture goes first. Gmail shows a JPG attachment as a
+                            // thumbnail under the message, so the shop sees the design without
+                            // opening a file; and the backup script drops files from the end of
+                            // the list when a request is over its size limit.
+                            const previewFile = await buildPreviewFile();
+                            if (previewFile) files.push({ field: 'preview', file: previewFile });
+
+                            // Add file if present
                             const fileInput = document.getElementById('designFileInput');
                             if (fileInput && fileInput.files.length > 0) {
                                 files.push({ field: 'attachment', file: fileInput.files[0] });

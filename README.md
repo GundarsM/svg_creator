@@ -93,7 +93,7 @@ Roboto and Josefin Sans are also fetched in their bold (700) cut, because coin l
 
 ### Quote Request / Email
 
-Quote submissions are handled by **[FormSubmit.co](https://formsubmit.co/)** — a free, no-backend email service. When a user clicks *Request a Quote*, the form data (including an optional SVG attachment) is posted via `fetch()` to:
+Quote submissions are handled by **[FormSubmit.co](https://formsubmit.co/)** — a free, no-backend email service. When a user clicks *Request a Quote*, the form data is posted via `fetch()` with up to three attachments: a JPG preview picture of the design (the same one the *Download preview image* button saves), the SVG, and in the builder the editable project file. It goes to:
 
 ```
 https://formsubmit.co/hillspringcrafts@gmail.com
