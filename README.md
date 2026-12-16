@@ -37,6 +37,9 @@ The assistant only guides — at every step the full editor canvas and toolbar s
 **Country Outlines**
 - USA, UK, Australia, Canada, Germany, Italy
 - Available as filled solid or stroke outline
+- Any other country, continent or US state through the search box
+- Ten maps that come with their region borders, also through the search box: "USA with states" (Alaska and Hawaii as insets), "USA with states (lower 48)", and "… with regions" for Australia, Brazil, Canada, China, India, Indonesia, Russia and South Africa. Each is a group of an outline and border lines; Ungroup separates the two
+- World maps through the search box: "World" (without Antarctica), "World with Antarctica", "World, main landmasses" (no small islands, 51 outlines), "World with countries", and Mercator versions of the last three kinds
 
 **Shapes**
 - Filled and outline versions of Rectangle, Circle, Ellipse

@@ -566,6 +566,8 @@
         <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+        <!-- topojson-server: finds the shared borders in the plain GeoJSON used for countries with regions -->
+        <script src="https://cdn.jsdelivr.net/npm/topojson-server@3.0.1/dist/topojson-server.min.js"></script>
     </head>
     <body>
         <div id="design-tool-wrapper">
@@ -1644,7 +1646,20 @@
             // Member strings are matched slug-insensitively against dataset names;
             // unresolved members produce a console.warn, not an error.
             const COMPOSITE_SHAPES = {
-                world: { label: 'World', members: 'ALL', window: null },
+                // The world maps. `projection` marks a whole-world shape: it is drawn
+                // with that flat world projection and is not turned towards its own
+                // centre. `exclude` leaves countries out and `minKm2` drops every
+                // piece smaller than that (islands): the full map has over 1300
+                // separate outlines, most of them under 1 mm at 120 mm width, and
+                // the main landmasses version has 51. Since 2026-12-17 the plain
+                // 'World' is the map without Antarctica, as most world map products
+                // show it; the old shape is 'World with Antarctica'. The versions
+                // with country borders are in REGION_MAPS.
+                world: { label: 'World', members: 'ALL', exclude: ['Antarctica'], window: null, projection: 'naturalEarth' },
+                worldwithantarctica: { label: 'World with Antarctica', members: 'ALL', window: null, projection: 'naturalEarth' },
+                worldmainlandmasses: { label: 'World, main landmasses', members: 'ALL', exclude: ['Antarctica'], minKm2: 20000, window: null, projection: 'naturalEarth' },
+                worldmercator: { label: 'World (Mercator)', members: 'ALL', exclude: ['Antarctica'], window: null, projection: 'mercator' },
+                worldmainlandmassesmercator: { label: 'World, main landmasses (Mercator)', members: 'ALL', exclude: ['Antarctica'], minKm2: 20000, window: null, projection: 'mercator' },
                 // The dataset follows de-facto control and puts Crimea inside the
                 // Russia feature. `memberWindows` pre-filters Russia's polygons at
                 // topology level to just the Crimea one BEFORE merging (a wholesale
@@ -1797,6 +1812,23 @@
                 return { type: 'Polygon', coordinates: best };
             }
 
+            // Drops the pieces of a merged shape that are smaller than minKm2.
+            // The area is measured on the globe, so the limit means the same
+            // near the equator and near the poles.
+            function dropSmallPolygons(geometry, minKm2) {
+                if (geometry.type !== 'MultiPolygon') return geometry;
+                const minSteradians = minKm2 / (6371 * 6371);
+                return { type: 'MultiPolygon', coordinates: geometry.coordinates.filter(poly =>
+                    d3.geoArea({ type: 'Polygon', coordinates: poly }) >= minSteradians) };
+            }
+
+            // The flat projections for whole-world shapes. Natural Earth is the
+            // rounded map the tool always used; Mercator is the school-atlas
+            // one, where Greenland and Russia grow large.
+            function worldProjection(name) {
+                return name === 'mercator' ? d3.geoMercator() : d3.geoNaturalEarth1();
+            }
+
             // Note: keeps/drops WHOLE polygons by centroid (not area overlap) —
             // size composite windows accordingly.
             function filterByWindow(geometry, win) {
@@ -1828,7 +1860,9 @@
                         console.warn('US states dataset unavailable', err);
                         return [];
                     });
-                return compositeLabels.concat(names, states).sort((a, b) => a.localeCompare(b));
+                // Countries that also come with their region borders (see COUNTRIES WITH REGIONS).
+                const regionLabels = Object.keys(REGION_MAPS).map(k => REGION_MAPS[k].label);
+                return compositeLabels.concat(names, states, regionLabels).sort((a, b) => a.localeCompare(b));
             }
 
             // key → SVG path string (or null for an unknown key). Accepts legacy
@@ -1864,12 +1898,17 @@
                             });
                         }
                     }
+                    if (composite.exclude) {
+                        const excluded = new Set(composite.exclude.map(countrySlug));
+                        geoms = geoms.filter(g => !excluded.has(countrySlug(g.properties.name)));
+                    }
                     let merged = topojson.merge(world, geoms);
                     merged = filterByWindow(merged, composite.window);
+                    if (composite.minKm2) merged = dropSmallPolygons(merged, composite.minKm2);
                     feature = { type: 'Feature', properties: { name: key }, geometry: merged };
                     // An azimuthal projection centered on a whole-world feature is
-                    // degenerate at the antipode — world uses NaturalEarth instead.
-                    projection = slugKey === 'world' ? d3.geoNaturalEarth1() : d3.geoAzimuthalEqualArea();
+                    // degenerate at the antipode — the world maps name a flat projection instead.
+                    projection = composite.projection ? worldProjection(composite.projection) : d3.geoAzimuthalEqualArea();
                 } else {
                     const entry = COUNTRY_KEY_MAP[key];
                     const wanted = countrySlug(entry ? entry.name : key);
@@ -1897,6 +1936,21 @@
                         console.warn('Unknown country key: "' + key + '"');
                         return null;
                     }
+                    // The USA is built from the US states file. The world dataset
+                    // draws the legal border, which runs through the middle of
+                    // the Great Lakes: the lake water came out as land and
+                    // Michigan lost its shape. The states follow the shoreline.
+                    // If the states file cannot be loaded the world outline stays.
+                    if (wanted === 'unitedstatesofamerica') {
+                        try {
+                            const us = await loadUsStates();
+                            feature = { type: 'Feature', properties: feature.properties,
+                                        geometry: topojson.merge(us, usStateGeometries(us, false)) };
+                            fromStates = true;
+                        } catch (err) {
+                            console.warn('US states dataset unavailable, using the world outline', err);
+                        }
+                    }
                     // Small countries look blocky when 1:50m geometry is blown up to
                     // the fit box — swap in the 1:10m feature for them. geoBounds
                     // handles antimeridian wrap (lon span may come back negative).
@@ -1921,7 +1975,7 @@
                     }
                     projection = d3.geoAzimuthalEqualArea();
                 }
-                if (slugKey !== 'world') {
+                if (!(composite && composite.projection)) {
                     // Center the azimuthal projection on the feature BEFORE fitSize
                     // (fitSize only adjusts scale/translate, not rotation).
                     const c = d3.geoCentroid(feature);
@@ -1931,6 +1985,221 @@
                 return d3.geoPath(projection).digits(2)(feature);
             }
             
+            // ── COUNTRIES WITH REGIONS ───────────────────────────────────
+            // A country drawn together with the borders of its states or
+            // provinces. The search lists them as "USA with states",
+            // "Canada with regions" and so on. The USA comes from the US
+            // states file the tool already loads. The other eight come from
+            // Natural Earth's 1:50m states and provinces (public domain), in
+            // the edition that has the Great Lakes cut out; that is every
+            // country the 1:50m file covers. It is plain GeoJSON, so
+            // topojson-server first works out which border lies between which
+            // two regions. That is what lets every border be drawn as ONE
+            // line (two neighbours would otherwise each bring their own copy
+            // and a laser would run it twice) and tells the outer outline
+            // apart from the borders inside.
+            // "World with countries" is made the same way from the world
+            // dataset, which is a topology already.
+            // On the canvas the map is a group of two paths: the outline
+            // first, the border lines second. Ungroup to style them apart.
+            // Keep this block identical in editor.js and builder.js.
+            const NE_REGIONS_URL = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_1_states_provinces_lakes.geojson';
+
+            // Keyed by countrySlug(label), which is what a pick in the search gives.
+            const REGION_MAPS = {};
+            [
+                { label: 'USA with states', source: 'us' },
+                { label: 'USA with states (lower 48)', source: 'us', lower48: true },
+                { label: 'World with countries', source: 'world', projection: 'naturalEarth' },
+                { label: 'World with countries (Mercator)', source: 'world', projection: 'mercator' }
+            ].concat(['Australia', 'Brazil', 'Canada', 'China', 'India', 'Indonesia', 'Russia', 'South Africa']
+                .map(name => ({ label: name + ' with regions', source: 'ne', admin: name }))
+            ).forEach(def => { REGION_MAPS[countrySlug(def.label)] = def; });
+
+            function regionMapDef(key) {
+                const slug = countrySlug(key);
+                return Object.prototype.hasOwnProperty.call(REGION_MAPS, slug) ? REGION_MAPS[slug] : null;
+            }
+
+            // The US states file numbers its shapes: 01 to 56 are the 50 states
+            // and DC, 02 is Alaska, 15 is Hawaii, anything higher is a territory.
+            function usStateGeometries(us, lower48) {
+                return us.objects.states.geometries.filter(g => {
+                    const id = +g.id;
+                    return id <= 56 && !(lower48 && (id === 2 || id === 15));
+                });
+            }
+
+            let neRegionsPromise = null;
+            function loadNeRegions() {
+                if (!neRegionsPromise) {
+                    neRegionsPromise = fetch(NE_REGIONS_URL)
+                        .then(r => {
+                            if (!r.ok) throw new Error('Natural Earth regions fetch failed: HTTP ' + r.status);
+                            return r.json();
+                        })
+                        .catch(err => {
+                            neRegionsPromise = null; // clear the cache so the next call retries
+                            throw err;
+                        });
+                }
+                return neRegionsPromise;
+            }
+
+            // One country's regions, as a copy that may be changed. A country
+            // that crosses the 180° meridian (Russia) comes cut in two there,
+            // and the two cut edges differ in the fifth decimal. Its western
+            // half is moved past 180° and the points on the cut are put on the
+            // same spot, so the topology joins the halves and no line is left.
+            function neCountryFeatures(all, admin) {
+                const features = JSON.parse(JSON.stringify(all.features.filter(f => f.properties.admin === admin)));
+                const eachPoint = fn => features.forEach(f =>
+                    (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates)
+                        .forEach(polygon => polygon.forEach(ring => ring.forEach(fn))));
+                let west = Infinity, east = -Infinity;
+                eachPoint(p => { if (p[0] < west) west = p[0]; if (p[0] > east) east = p[0]; });
+                if (east - west > 180) {
+                    eachPoint(p => {
+                        if (p[0] < 0) p[0] += 360;
+                        if (Math.abs(p[0] - 180) < 0.001) { p[0] = 180; p[1] = Math.round(p[1] * 1000) / 1000; }
+                    });
+                }
+                return features;
+            }
+
+            // A hole that another piece of the same country fills exactly is a
+            // border, not a hole. Brazil's Federal District is one: Goiás is
+            // drawn around it in a way the topology cannot match up. Such a
+            // hole goes from the outline to the borders, with the piece in it.
+            // A real hole (Lesotho in South Africa) has no piece and stays.
+            function mendFilledHoles(outline, borders) {
+                if (!outline.coordinates.some(polygon => polygon.length > 1)) return;
+                const ringKey = ring => ring.slice(1).map(p => p[0] + ',' + p[1]).sort().join(' ');
+                const pieces = new Map();
+                outline.coordinates.forEach((polygon, i) => { if (polygon.length === 1) pieces.set(ringKey(polygon[0]), i); });
+                const filled = new Set();
+                outline.coordinates.forEach(polygon => {
+                    for (let h = polygon.length - 1; h >= 1; h--) {
+                        const piece = pieces.get(ringKey(polygon[h]));
+                        if (piece === undefined) continue;
+                        borders.coordinates.push(polygon[h]);
+                        polygon.splice(h, 1);
+                        filled.add(piece);
+                    }
+                });
+                outline.coordinates = outline.coordinates.filter((polygon, i) => !filled.has(i));
+            }
+
+            // key → { outline, borders }: two SVG path strings in millimetres
+            // that share one 120 × 120 mm box. null when the key is not one of
+            // these maps.
+            async function getRegionMapData(key) {
+                const def = regionMapDef(key);
+                if (!def) return null;
+                let topo, geometries, projection;
+                if (def.source === 'us') {
+                    topo = await loadUsStates();
+                    geometries = usStateGeometries(topo, def.lower48);
+                    // The usual US map: Alaska, at about a third of its size,
+                    // and Hawaii sit as insets under the south-west.
+                    projection = d3.geoAlbersUsa();
+                } else if (def.source === 'world') {
+                    // The same world dataset as the plain 'World', without Antarctica.
+                    topo = await loadWorldTopo();
+                    geometries = topo.objects.countries.geometries.filter(g => g.properties.name !== 'Antarctica');
+                    projection = worldProjection(def.projection);
+                } else {
+                    if (typeof topojson.topology !== 'function') throw new Error('topojson-server did not load');
+                    const all = await loadNeRegions();
+                    topo = topojson.topology({ regions: { type: 'FeatureCollection', features: neCountryFeatures(all, def.admin) } });
+                    geometries = topo.objects.regions.geometries;
+                    projection = d3.geoAzimuthalEqualArea();
+                }
+                const outline = topojson.merge(topo, geometries);
+                const borders = topojson.mesh(topo, { type: 'GeometryCollection', geometries: geometries }, (a, b) => a !== b);
+                mendFilledHoles(outline, borders);
+                if (def.source === 'ne') {
+                    const c = d3.geoCentroid(outline);
+                    projection.rotate([-c[0], -c[1]]);
+                }
+                projection.fitSize([COUNTRY_FIT_MM, COUNTRY_FIT_MM], outline);
+                const path = d3.geoPath(projection).digits(2);
+                return { outline: path(outline), borders: path(borders) || '' };
+            }
+
+            // The border lines are open paths. A fill would close every one of
+            // them into a blob, and several tools fill each shape of a group
+            // (Fill colour, the materials, the Coach's engraved look), so this
+            // path never takes a fill. The marker travels with every copy
+            // (clone, save, undo), also where the property list leaves it out.
+            (function() {
+                const proto = fabric.Path.prototype;
+                const set = proto._set, toObject = proto.toObject;
+                proto._set = function(key, value) {
+                    if (key === 'fill' && this.regionBorders) value = 'transparent';
+                    return set.call(this, key, value);
+                };
+                proto.toObject = function() {
+                    const object = toObject.apply(this, arguments);
+                    if (this.regionBorders) object.regionBorders = true;
+                    return object;
+                };
+            })();
+
+            // Adds the map as one group. Solid: the outline is filled and the
+            // borders are white lines on it. Outline: a blue outline with the
+            // borders in the brown the tool uses for engraved decoration.
+            function addRegionMap(country, outlineOnly) {
+                return getRegionMapData(country).then(data => {
+                    if (!data) return;
+                    const scale = canvas.scale;
+                    const svg = '<svg><path d="' + data.outline + '" />' +
+                                (data.borders ? '<path d="' + data.borders + '" />' : '') + '</svg>';
+                    fabric.loadSVGFromString(svg, function(objects) {
+                        const outline = objects[0], borders = objects[1];
+                        outline.set({
+                            fill: outlineOnly ? 'transparent' : '#5c3316',
+                            stroke: outlineOnly ? '#0000FF' : '#5c3316',
+                            strokeWidth: outlineOnly ? 0.5 : 0.1,
+                            strokeUniform: true
+                        });
+                        outline.shapeType = 'country';
+                        outline.countryName = countrySlug(country);
+                        outline.materialType = 'color';
+                        if (borders) {
+                            borders.set({
+                                fill: 'transparent',
+                                stroke: outlineOnly ? '#5c3316' : '#ffffff',
+                                strokeWidth: 0.5,
+                                strokeUniform: true
+                            });
+                            borders.regionBorders = true;
+                            borders.shapeType = 'regionBorders';
+                        }
+                        const map = new fabric.Group(borders ? [outline, borders] : [outline], {
+                            left: canvas.width / 2,
+                            top: canvas.height / 2,
+                            originX: 'center',
+                            originY: 'center',
+                            scaleX: scale,
+                            scaleY: scale
+                        });
+                        map.shapeType = 'country';
+                        map.countryName = countrySlug(country);
+                        map.materialType = 'color';
+                        map.realWidth = map.width;
+                        map.realHeight = map.height;
+                        map.setCoords();
+                        canvas.add(map);
+                        canvas.setActiveObject(map);
+                        canvas.requestRenderAll();
+                    });
+                }).catch(err => {
+                    console.error('addRegionMap failed', err);
+                    alert('Could not load country shapes — please check your connection and try again.');
+                });
+            }
+
             // Rotation handle cursor: fabric's default is a bare crosshair,
             // which reads as "add". Replace it with a circular-arrow rotation
             // cursor (inline SVG, counter-clockwise arrow).
@@ -2471,6 +2740,7 @@
 
             // Add country shape (solid brown fill)
             function addCountry(country) {
+                if (regionMapDef(country)) return addRegionMap(country, false);
                 return getCountryPathData(country).then(pathData => {
                     if (!pathData) return;
                     const scale = canvas.scale;
@@ -2508,6 +2778,7 @@
 
             // Add country outline (transparent fill, blue stroke)
             function addCountryOutline(country) {
+                if (regionMapDef(country)) return addRegionMap(country, true);
                 return getCountryPathData(country).then(pathData => {
                     if (!pathData) return;
                     const scale = canvas.scale;
